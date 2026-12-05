@@ -7,15 +7,24 @@ import ActionResolutionDialog from '../modules/combat-dashboard/dialogs/ActionRe
 import ActionPalette from '../modules/combat-dashboard/panel/ActionPalette';
 import { CombatProvider } from '../modules/combat/CombatProvider';
 import { BoardTargeting, BoardTargetingContext } from '../modules/combat/board-targeting-context';
-import { useCombatActions, useCombatGame, useCombatRound } from '../modules/combat/combat-context';
+import { useCombatActions, useCombatGame, useCombatRound, type RoundActorSort } from '../modules/combat/combat-context';
 import { isGameFinished } from '../modules/services/game-service';
 import { phaseNumber } from '../modules/services/phase-service';
 import { canManageTactical } from '../modules/shared/permissions';
+import BoardRoundHeader from './BoardRoundHeader';
 
 export type BoardCombatProps = {
   gameId: string;
   /** Where the step buttons of the round go (roll initiatives, start the next phase or round); none without it. */
   stepsContainer?: HTMLElement | null;
+  /**
+   * Where the round header of the dashboard goes: the round, the phase stepper, the order of the actors and the step
+   * buttons. With it `stepsContainer` is not used.
+   */
+  headerContainer?: HTMLElement | null;
+  /** The order of the actors on the board, shown in the header. */
+  sort?: RoundActorSort;
+  onSortChange?: (sort: RoundActorSort) => void;
   /** The actor whose action palette is open, and the element it hangs from. */
   declare?: { actorId: string; anchorEl: HTMLElement | null } | null;
   onDeclareClose: () => void;
@@ -36,6 +45,9 @@ export type BoardCombatProps = {
 const Combat: FC<BoardCombatProps> = ({
   gameId,
   stepsContainer,
+  headerContainer,
+  sort = 'name',
+  onSortChange,
   declare,
   onDeclareClose,
   onDeclared,
@@ -47,8 +59,8 @@ const Combat: FC<BoardCombatProps> = ({
   refreshToken = 0,
 }) => {
   const { game } = useCombatGame();
-  const { actorRounds, roundActions, displayRound } = useCombatRound();
-  const { setGameId, setDisplayRound, reloadCombat } = useCombatActions();
+  const { actorRounds, roundActions, displayRound, roundActorSort } = useCombatRound();
+  const { setGameId, setDisplayRound, setRoundActorSort, reloadCombat } = useCombatActions();
 
   useEffect(() => {
     setGameId(gameId);
@@ -59,6 +71,18 @@ const Combat: FC<BoardCombatProps> = ({
   useEffect(() => {
     if (game && displayRound !== null && displayRound !== game.round) setDisplayRound(game.round);
   }, [game, displayRound, setDisplayRound]);
+
+  // The order is the one of the board; rolling every initiative here sorts by it, and the board is told.
+  const sortChanged = useRef(onSortChange);
+  sortChanged.current = onSortChange;
+  const hostSort = useRef(sort);
+  useEffect(() => {
+    hostSort.current = sort;
+    setRoundActorSort(sort);
+  }, [sort, setRoundActorSort]);
+  useEffect(() => {
+    if (roundActorSort !== hostSort.current) sortChanged.current?.(roundActorSort);
+  }, [roundActorSort]);
 
   const firstToken = useRef(refreshToken);
   useEffect(() => {
@@ -102,7 +126,15 @@ const Combat: FC<BoardCombatProps> = ({
   const canDeclare = !isGameFinished(game) && game.phase.startsWith('phase_');
   return (
     <>
-      {stepsContainer && canManageTactical(game) && createPortal(<RoundStepButtons shortcut={false} />, stepsContainer)}
+      {headerContainer &&
+        createPortal(
+          <BoardRoundHeader sort={sort} onSortChange={(next) => sortChanged.current?.(next)} />,
+          headerContainer
+        )}
+      {!headerContainer &&
+        stepsContainer &&
+        canManageTactical(game) &&
+        createPortal(<RoundStepButtons shortcut={false} />, stepsContainer)}
       <ActionPalette
         actorRound={canDeclare ? (declaring ?? null) : null}
         phase={phaseNumber(game.phase)}
@@ -124,7 +156,7 @@ const Combat: FC<BoardCombatProps> = ({
 
 /**
  * The combat of the dashboard for the tactical board (workspace spec 107), exposed through Module Federation as
- * `tactical/BoardCombat`: the action palette, the resolution dialog of any action and the step buttons of the round,
+ * `tactical/BoardCombat`: the action palette, the resolution dialog of any action and the round header of the dashboard,
  * over one load of the combat. The board keeps the layout and tells this module what to open; the rules and the
  * screens are the ones of the dashboard.
  */
