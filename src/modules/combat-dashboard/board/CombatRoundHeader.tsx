@@ -24,8 +24,15 @@ import {
   Tooltip,
   Typography,
 } from '@mui/material';
+import { LiveIndicator } from '@labcabrera-rmu/rmu-react-shared-lib';
 import GroupCheckDialog from '../../actor-round/psychology/group-check/GroupCheckDialog';
-import { useCombatGame, useCombatRound, useCombatActions, type RoundActorSort } from '../../combat/combat-context';
+import {
+  useCombatGame,
+  useCombatLive,
+  useCombatRound,
+  useCombatActions,
+  type RoundActorSort,
+} from '../../combat/combat-context';
 import { isGameFinished } from '../../services/game-service';
 import { PHASES } from '../../services/phase-service';
 import RoundStepButtons, { usePhaseLabel } from './RoundStepButtons';
@@ -41,6 +48,7 @@ const CombatRoundHeader: FC = () => {
   const phaseLabel = usePhaseLabel();
   const { game } = useCombatGame();
   const { actorRounds, displayRound, roundActorSort } = useCombatRound();
+  const { status: live } = useCombatLive();
   const { setDisplayRound, setRoundActorSort } = useCombatActions();
   const [groupChecks, setGroupChecks] = useState(false);
 
@@ -101,6 +109,7 @@ const CombatRoundHeader: FC = () => {
           )}
 
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
+            <LiveIndicator status={live} />
             <ToggleButtonGroup
               exclusive
               size="small"

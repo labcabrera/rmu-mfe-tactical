@@ -15,8 +15,9 @@ import {
   ToggleButtonGroup,
   Typography,
 } from '@mui/material';
+import { LiveIndicator } from '@labcabrera-rmu/rmu-react-shared-lib';
 import RoundStepButtons, { usePhaseLabel } from '../modules/combat-dashboard/board/RoundStepButtons';
-import { useCombatGame, useCombatRound, type RoundActorSort } from '../modules/combat/combat-context';
+import { useCombatGame, useCombatLive, useCombatRound, type RoundActorSort } from '../modules/combat/combat-context';
 import { isGameFinished } from '../modules/services/game-service';
 import { PHASES } from '../modules/services/phase-service';
 import { canManageTactical } from '../modules/shared/permissions';
@@ -34,6 +35,7 @@ const BoardRoundHeader: FC<{ sort: RoundActorSort; onSortChange: (sort: RoundAct
   const phaseLabel = usePhaseLabel();
   const { game } = useCombatGame();
   const { actorRounds } = useCombatRound();
+  const { status: live } = useCombatLive();
 
   if (!game || !actorRounds) return null;
   const playing = !isGameFinished(game);
@@ -62,6 +64,7 @@ const BoardRoundHeader: FC<{ sort: RoundActorSort; onSortChange: (sort: RoundAct
         )}
 
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
+          <LiveIndicator status={live} />
           <ToggleButtonGroup
             exclusive
             size="small"

@@ -1,6 +1,6 @@
 import { FC, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { MfeRoot } from '@labcabrera-rmu/rmu-react-shared-lib';
+import { GameNotice, LiveStatus, MfeRoot } from '@labcabrera-rmu/rmu-react-shared-lib';
 import { Action } from '../modules/api/action.dto';
 import RoundStepButtons from '../modules/combat-dashboard/board/RoundStepButtons';
 import ActionResolutionDialog from '../modules/combat-dashboard/dialogs/ActionResolutionDialog';
@@ -44,6 +44,13 @@ export type BoardCombatProps = {
   onChanged: () => void;
   /** Bumped by the host when it changed the combat on its own: everything is loaded again. */
   refreshToken?: number;
+  /**
+   * The live updates of the host (workspace spec 111): it listens to the streams, bumps `refreshToken` with what it
+   * hears and gives the state of its connection for the header. Nothing is listened to here.
+   */
+  liveStatus?: LiveStatus;
+  /** The latest notices of the game the host heard: an open action that is among them says it changed. */
+  heard?: GameNotice[];
 };
 
 const Combat: FC<BoardCombatProps> = ({
@@ -169,7 +176,7 @@ const Combat: FC<BoardCombatProps> = ({
 const BoardCombat: FC<BoardCombatProps> = (props) => (
   // The shared lib is bundled with each micro-frontend, so the providers of the host are not the ones this code reads.
   <MfeRoot namespace="tactical">
-    <CombatProvider>
+    <CombatProvider live={false} liveStatus={props.liveStatus} heard={props.heard}>
       <Combat {...props} />
     </CombatProvider>
   </MfeRoot>
