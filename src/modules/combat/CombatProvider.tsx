@@ -13,6 +13,7 @@ import {
   gameNoticesText,
   LiveStatus,
   useGameEvents,
+  useLiveMessages,
   fetchAllPages,
   fetchCharacters,
   fetchFactions,
@@ -281,6 +282,8 @@ export const CombatProvider: FC<{
   // Workspace spec 111: the changes of other users. A notice carries no data: what it touches is read again, and the
   // user is told who did what.
   const [changedActionIds, setChangedActionIds] = useState<string[]>([]);
+  // What the others do stays in the lower right corner until the user closes it.
+  const liveMessages = useLiveMessages();
   const userId = useRef(auth.user?.profile.sub);
   userId.current = auth.user?.profile.sub;
   const names = useRef({ game, strategicGame, actorRounds });
@@ -294,7 +297,7 @@ export const CombatProvider: FC<{
       const foreign = notices.filter((notice) => notice.by?.userId !== userId.current);
       if (foreign.length === 0) return;
       const known = names.current;
-      notify.info(
+      liveMessages.push(
         gameNoticesText(
           foreign,
           {
@@ -308,7 +311,7 @@ export const CombatProvider: FC<{
         )
       );
     },
-    [client, scope, notify, t]
+    [client, scope, liveMessages.push, t]
   );
   const streamStatus = useGameEvents(
     listens && gameId && apiTacticalUrl ? `${apiTacticalUrl}/tactical-games/${gameId}/events` : undefined,
@@ -366,6 +369,7 @@ export const CombatProvider: FC<{
 
   return (
     <CombatLiveContext.Provider value={liveValue}>
+      {liveMessages.element}
       <CombatGameContext.Provider value={gameValue}>
         <CombatRoundContext.Provider value={roundValue}>
           <CombatActionsContext.Provider value={actions}>{children}</CombatActionsContext.Provider>
