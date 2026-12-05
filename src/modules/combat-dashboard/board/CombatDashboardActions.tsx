@@ -7,6 +7,7 @@ import { useCombatGame, useCombatRound, useCombatActions } from '../../combat/co
 import EnvironmentButton from '../../shared/environment/EnvironmentButton';
 import AmbientLightSelect from '../../shared/selects/AmbientLightSelect';
 import { ApplyOutcomeButton, FinishGameButton } from '../../tactical-games/outcome/GameLifecycleButtons';
+import TacticalBoardButton from './TacticalBoardButton';
 
 const CombatDashboardActions: FC = () => {
   const { t } = useTranslation();
@@ -39,6 +40,7 @@ const CombatDashboardActions: FC = () => {
       <AmbientLightSelect game={game} onChange={setGame} size="small" />
       {/* Workspace spec 079, C3 and C5: fog, light source and extreme temperature */}
       <EnvironmentButton game={game} onChange={setGame} />
+      <TacticalBoardButton game={game} />
       <FinishGameButton game={game} onFinished={setGame} />
       <ApplyOutcomeButton game={game} onApplied={setGame} />
       <RefreshButton onClick={reloadCombat} />
