@@ -25,8 +25,12 @@ export type BoardCombatProps = {
   /** The order of the actors on the board, shown in the header. */
   sort?: RoundActorSort;
   onSortChange?: (sort: RoundActorSort) => void;
-  /** The actor whose action palette is open, and the element it hangs from. */
-  declare?: { actorId: string; anchorEl: HTMLElement | null } | null;
+  /**
+   * The actor whose action palette is open, and the element it hangs from. With `entryKey` (the key of a palette entry:
+   * `melee_attack`, `maneuver`...) that entry is declared at once, through its dialog when it has one, and no list is
+   * shown; `requestId` tells one request from the next.
+   */
+  declare?: { actorId: string; anchorEl: HTMLElement | null; entryKey?: string; requestId?: number } | null;
   onDeclareClose: () => void;
   onDeclared: (action: Action) => void;
   /** The action open in the resolution dialog. */
@@ -139,6 +143,8 @@ const Combat: FC<BoardCombatProps> = ({
         actorRound={canDeclare ? (declaring ?? null) : null}
         phase={phaseNumber(game.phase)}
         anchorEl={declare?.anchorEl ?? null}
+        entryKey={declare?.entryKey ?? null}
+        requestId={declare?.requestId}
         onClose={onDeclareClose}
         onCreated={onDeclared}
       />
