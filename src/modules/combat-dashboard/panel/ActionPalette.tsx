@@ -26,7 +26,11 @@ const ActionPalette: FC<{
   anchorEl: HTMLElement | null;
   onClose: () => void;
   onCreated: (action: Action) => void;
-}> = ({ actorRound, phase, anchorEl, onClose, onCreated }) => {
+  /** Declares that entry at once, with its dialog when it has one, instead of showing the list (workspace spec 110). */
+  entryKey?: string | null;
+  /** Changes with every request of `entryKey`, so the same entry can be asked for again. */
+  requestId?: number;
+}> = ({ actorRound, phase, anchorEl, onClose, onCreated, entryKey, requestId }) => {
   const isPhone = usePhone();
   const { game } = useCombatGame();
   const [pastPhase, setPastPhase] = useState<number | null>(null);
@@ -57,6 +61,8 @@ const ActionPalette: FC<{
   const open = Boolean(actorRound) && !maneuver && !spellEntry && !healEntry && !weaponEntry;
   const content = actorRound && (
     <PaletteContent
+      key={entryKey ? `${actorRound.actorId}:${entryKey}:${requestId ?? 0}` : 'palette'}
+      autoEntryKey={entryKey}
       actorRound={actorRound}
       phase={fromPhase}
       currentPhase={phase}
@@ -129,9 +135,23 @@ const ActionPalette: FC<{
   if (isPhone) {
     return (
       <>
-        <Drawer anchor="bottom" open={open} onClose={close} slotProps={{ paper: { sx: { maxHeight: '85dvh' } } }}>
-          {content}
-        </Drawer>
+        {entryKey ? (
+          open && content
+        ) : (
+          <Drawer anchor="bottom" open={open} onClose={close} slotProps={{ paper: { sx: { maxHeight: '85dvh' } } }}>
+            {content}
+          </Drawer>
+        )}
+        {dialog}
+        {spellDialog}
+        {healDialogs}
+      </>
+    );
+  }
+  if (entryKey) {
+    return (
+      <>
+        {open && content}
         {dialog}
         {spellDialog}
         {healDialogs}
