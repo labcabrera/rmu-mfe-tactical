@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Action, ActionAttack, AttackDeclaration, ChargeSpeed, ProtectPosition } from '../../../api/action.dto';
 import { ActorRound, ActorRoundAttack } from '../../../api/actor-rounds.dto';
+import { rangeAt, useBoardTargeting } from '../../../combat/board-targeting-context';
 import { useCombatGame, useCombatRound } from '../../../combat/combat-context';
 import {
   actorRoundHasEffect,
@@ -15,6 +16,25 @@ import { obOnModify } from './attack-flow-rules';
 import { overlappingFreeMovementPace } from './free-movement-pace';
 
 export type AttackKind = 'melee' | 'ranged';
+
+/** The attack aimed at a target, with what comes from it: its state and whether it can use DB and shield. */
+const withTarget = (attack: ActionAttack, target: ActorRound): ActionAttack => {
+  const disabled = isActorRoundDisabled(target);
+  return {
+    ...attack,
+    protectors: [],
+    protectorPositions: {},
+    modifiers: {
+      ...attack.modifiers,
+      targetId: target.actorId,
+      disabledDB: disabled,
+      disabledShield: !target.defense.shield || disabled,
+      proneTarget: isActorRoundProne(target),
+      stunnedFoe: isActorRoundStunned(target),
+      surprisedFoe: actorRoundHasEffect(target, ['surprised']),
+    },
+  };
+};
 
 const NEUTRAL = {
   positionalSource: 'none',
@@ -102,6 +122,7 @@ export const useAttackDeclaration = (
 ) => {
   const { game } = useCombatGame();
   const { actorRounds, roundActions } = useCombatRound();
+  const board = useBoardTargeting();
   // Table 8-2: the charge comes from the distance moved in the round before the attack; the GM can change it.
   const charge = game ? chargeFor(actorRound, roundActions ?? [], game.round).speed : 'none';
   // Workspace spec 076: a reaction attacks with a weapon of its talent's specialization. Workspace spec 079, A6: a stray
@@ -130,11 +151,21 @@ export const useAttackDeclaration = (
         ? actorReactionTarget(action, roundActions ?? [])
         : undefined;
     const fixedOb = fixedObOf();
+    // Workspace spec 107, decision 5: the target clicked on the tactical board goes to the first weapon, with what
+    // choosing it in the form fills in.
+    const boardTarget =
+      !target && board?.targetId ? actorRounds?.find((ar) => ar.actorId === board.targetId) : undefined;
     return {
       // A weapon broken in the game cannot attack (spec 019): the API rejects it.
       attacks: weapons.map((a, index) => {
         const attack = newAttack(a, kind, pace, fixedOb, charge);
-        return index === 0 && target ? { ...attack, modifiers: { ...attack.modifiers, targetId: target } } : attack;
+        if (index !== 0) return attack;
+        if (boardTarget) {
+          const aimed = withTarget(attack, boardTarget);
+          const range = kind === 'ranged' ? rangeAt(a.ranges, board?.distances[boardTarget.actorId]) : null;
+          return range === null ? aimed : { ...aimed, modifiers: { ...aimed.modifiers, range } };
+        }
+        return target ? { ...attack, modifiers: { ...attack.modifiers, targetId: target } } : attack;
       }),
       parries: action.parries ?? [],
     };
@@ -166,21 +197,7 @@ export const useAttackDeclaration = (
     updateAttack(attackName, (attack) => {
       if (!target)
         return { ...attack, modifiers: { ...attack.modifiers, targetId: '' }, protectors: [], protectorPositions: {} };
-      const disabled = isActorRoundDisabled(target);
-      return {
-        ...attack,
-        protectors: [],
-        protectorPositions: {},
-        modifiers: {
-          ...attack.modifiers,
-          targetId,
-          disabledDB: disabled,
-          disabledShield: !target.defense.shield || disabled,
-          proneTarget: isActorRoundProne(target),
-          stunnedFoe: isActorRoundStunned(target),
-          surprisedFoe: actorRoundHasEffect(target, ['surprised']),
-        },
-      };
+      return withTarget(attack, target);
     });
   };
 
