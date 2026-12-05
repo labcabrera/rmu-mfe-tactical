@@ -281,6 +281,8 @@ export const CombatProvider: FC<{
   // Workspace spec 111: the changes of other users. A notice carries no data: what it touches is read again, and the
   // user is told who did what.
   const [changedActionIds, setChangedActionIds] = useState<string[]>([]);
+  const userId = useRef(auth.user?.profile.sub);
+  userId.current = auth.user?.profile.sub;
   const names = useRef({ game, strategicGame, actorRounds });
   names.current = { game, strategicGame, actorRounds };
   const onNotices = useCallback(
@@ -288,10 +290,13 @@ export const CombatProvider: FC<{
       const onlyRound = notices.every((notice) => notice.entity.kind !== 'game');
       client.invalidateQueries({ queryKey: onlyRound ? [...scope, 'round'] : scope });
       markChanged(notices);
+      // Another tab of this same user is brought up to date without a message (decision 6).
+      const foreign = notices.filter((notice) => notice.by?.userId !== userId.current);
+      if (foreign.length === 0) return;
       const known = names.current;
       notify.info(
         gameNoticesText(
-          notices,
+          foreign,
           {
             user: (userId) => known.strategicGame?.members?.find((member) => member.userId === userId)?.userName,
             actor: (actorId) =>
