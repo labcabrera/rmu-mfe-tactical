@@ -21,6 +21,8 @@ import {
   // The round phase indicator is horizontal, not a guided flow: FlowSteps has no such variant (spec 066).
   // eslint-disable-next-line no-restricted-imports
   Stepper,
+  ToggleButton,
+  ToggleButtonGroup,
   Tooltip,
   Typography,
 } from '@mui/material';
@@ -36,7 +38,7 @@ import type { TFunction } from 'i18next';
 import GroupCheckDialog from '../../actor-round/psychology/group-check/GroupCheckDialog';
 import type { Action } from '../../api/action.dto';
 import type { ActorRound } from '../../api/actor-rounds.dto';
-import { useCombatGame, useCombatRound, useCombatActions } from '../../combat/combat-context';
+import { useCombatGame, useCombatRound, useCombatActions, type RoundActorSort } from '../../combat/combat-context';
 import { useOpenRounds } from '../../hooks/useOpenRounds';
 import { useShortcut } from '../../hooks/useShortcut';
 import { isActorRoundDown, isActorRoundFlatfooted } from '../../services/actor-round-service';
@@ -180,8 +182,6 @@ const CombatRoundHeader: FC = () => {
       .catch((err) => notify.error(err));
   };
 
-  const sortLabel = roundActorSort === 'initiative' ? t('sort-by-name') : t('sort-by-initiative');
-
   return (
     <Paper sx={{ p: 1.5 }}>
       <Stack spacing={1.5}>
@@ -232,14 +232,22 @@ const CombatRoundHeader: FC = () => {
           )}
 
           <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
-            <Tooltip title={sortLabel}>
-              <IconButton
-                aria-label={sortLabel}
-                onClick={() => setRoundActorSort(roundActorSort === 'name' ? 'initiative' : 'name')}
-              >
-                {roundActorSort === 'initiative' ? <SortIcon /> : <SortByAlphaIcon />}
-              </IconButton>
-            </Tooltip>
+            <ToggleButtonGroup
+              exclusive
+              size="small"
+              value={roundActorSort}
+              aria-label={t('sort-order')}
+              onChange={(_, sort: RoundActorSort | null) => sort && setRoundActorSort(sort)}
+            >
+              <ToggleButton value="name" aria-label={t('sort-by-name')}>
+                <SortByAlphaIcon fontSize="small" sx={{ mr: 0.5 }} />
+                {t('sort-name')}
+              </ToggleButton>
+              <ToggleButton value="initiative" aria-label={t('sort-by-initiative')}>
+                <SortIcon fontSize="small" sx={{ mr: 0.5 }} />
+                {t('sort-initiative')}
+              </ToggleButton>
+            </ToggleButtonGroup>
             {playing && (
               // Spec 022: fear, morale and rally checks of a group, for the game master.
               <Tooltip title={t('group-checks')}>

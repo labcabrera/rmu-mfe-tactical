@@ -1,7 +1,9 @@
 import { FC, memo } from 'react';
 import { useTranslation } from 'react-i18next';
 import AddIcon from '@mui/icons-material/Add';
-import { alpha, Box, Button, Stack, Typography } from '@mui/material';
+import CheckIcon from '@mui/icons-material/Check';
+import PriorityHighIcon from '@mui/icons-material/PriorityHigh';
+import { alpha, Box, Button, Chip, Stack, type Theme, Typography } from '@mui/material';
 import { ApPips, selectableSx } from '@labcabrera-rmu/rmu-react-shared-lib';
 import ActorRoundEffectsSummary from '../../actor-round/alerts/ActorRoundEffectsSummary';
 import { Action } from '../../api/action.dto';
@@ -9,7 +11,7 @@ import { ActorRound } from '../../api/actor-rounds.dto';
 import { useCombatGame, useCombatRound } from '../../combat/combat-context';
 import { useFactionColor } from '../../hooks/useFactionColor';
 import { isActorRoundDown } from '../../services/actor-round-service';
-import { apCapacity } from '../../services/ap-service';
+import { apCapacity, type PhaseDeclaration } from '../../services/ap-service';
 import { phaseNumber } from '../../services/phase-service';
 import ActorAction from './ActorAction';
 import ActorActions from './ActorActions';
@@ -32,6 +34,8 @@ const CombatActorRoundListItem: FC<{
   /** Phase whose actions the compact card shows. */
   phonePhase?: number;
   selected?: boolean;
+  /** Where the actor stands in the declarations of the current phase; undefined when it does not apply. */
+  phaseDeclaration?: PhaseDeclaration;
 }> = ({
   actorRound,
   displayPhase,
@@ -43,6 +47,7 @@ const CombatActorRoundListItem: FC<{
   columns,
   phonePhase = 1,
   selected = false,
+  phaseDeclaration,
 }) => {
   const { t } = useTranslation();
   const { game } = useCombatGame();
@@ -79,6 +84,16 @@ const CombatActorRoundListItem: FC<{
       {t('declare')}
     </Button>
   );
+  const turn = phaseDeclaration === 'turn';
+  const declarationState = phaseDeclaration && (
+    <Chip
+      size="small"
+      variant={turn ? 'filled' : 'outlined'}
+      color={turn ? 'warning' : phaseDeclaration === 'declared' ? 'success' : 'default'}
+      icon={phaseDeclaration === 'declared' ? <CheckIcon /> : turn ? <PriorityHighIcon /> : undefined}
+      label={t(`phase-declaration-${phaseDeclaration}`)}
+    />
+  );
   const cellSx = { minWidth: 0, borderLeft: 1, borderColor: 'divider' };
   // Action points of each phase (spec 011, §8.1): earlier rounds show them as they ended.
   const pips = (
@@ -94,6 +109,7 @@ const CombatActorRoundListItem: FC<{
       <Box
         sx={[
           selectableSx(selected),
+          turn && ((theme: Theme) => ({ outline: `2px solid ${theme.palette.warning.main}`, outlineOffset: -2 })),
           {
             overflow: 'hidden',
             cursor: 'default',
@@ -105,7 +121,12 @@ const CombatActorRoundListItem: FC<{
           {resume}
           <Box sx={cellSx}>{initiative}</Box>
         </Box>
-        {declaration && <Box sx={{ p: 1, borderTop: 1, borderColor: 'divider' }}>{declaration}</Box>}
+        {(declaration || declarationState) && (
+          <Stack spacing={1} sx={{ p: 1, borderTop: 1, borderColor: 'divider', alignItems: 'flex-start' }}>
+            {declarationState}
+            {declaration}
+          </Stack>
+        )}
         <Box sx={{ px: 1, py: 0.75, borderTop: 1, borderColor: 'divider' }}>{pips}</Box>
         <PhaseActions
           actorId={actorRound.actorId}
@@ -125,6 +146,8 @@ const CombatActorRoundListItem: FC<{
         borderBottom: 1,
         borderColor: 'divider',
         bgcolor: selected ? alpha(theme.palette.primary.main, 0.12) : undefined,
+        // The actor whose turn it is to declare stands out (it has the initiative and no action in the phase).
+        ...(turn && { boxShadow: `inset 0 0 0 2px ${theme.palette.warning.main}`, position: 'relative', zIndex: 1 }),
       })}
     >
       <Box
@@ -144,9 +167,10 @@ const CombatActorRoundListItem: FC<{
         {resume}
       </Box>
       <Box sx={cellSx}>{initiative}</Box>
-      <Box sx={{ ...cellSx, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', p: 1 }}>
+      <Stack spacing={1} sx={{ ...cellSx, alignItems: 'center', p: 1 }}>
         {declaration}
-      </Box>
+        {declarationState}
+      </Stack>
       <Box sx={{ ...cellSx, gridColumn: 'span 4', display: 'flex', flexDirection: 'column' }}>
         <Box sx={{ flex: 1 }}>
           <ActorActions actorId={actorRound.actorId} currentPhase={currentPhase} onActionClick={onOpenAction} />

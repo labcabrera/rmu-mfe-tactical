@@ -98,6 +98,40 @@ export const freeMovementCandidates = (actorRounds: ActorRound[], actions: Actio
       )
   );
 
+/** Where an actor stands in the declarations of a phase: with an action in it, without one, or the next to declare. */
+export type PhaseDeclaration = 'declared' | 'pending' | 'turn';
+
+/**
+ * The declarations of a phase, by actor. Actors that cannot act in it are left out. Among the ones without an action,
+ * it is the turn of the highest initiative (every one of them on a tie); without initiatives rolled, of nobody.
+ */
+export const phaseDeclarations = (
+  actorRounds: ActorRound[],
+  actions: Action[],
+  phase: number
+): Map<string, PhaseDeclaration> => {
+  const pending = freeMovementCandidates(actorRounds, actions, phase);
+  const pendingIds = new Set(pending.map((actorRound) => actorRound.actorId));
+  const initiatives = pending
+    .map((actorRound) => actorRound.initiative?.total)
+    .filter((total): total is number => typeof total === 'number');
+  const top = initiatives.length > 0 ? Math.max(...initiatives) : null;
+  const result = new Map<string, PhaseDeclaration>();
+  for (const actorRound of actorRounds) {
+    if (pendingIds.has(actorRound.actorId)) {
+      result.set(actorRound.actorId, top !== null && actorRound.initiative?.total === top ? 'turn' : 'pending');
+    } else if (
+      actions.some(
+        (action) =>
+          action.actorId === actorRound.actorId && action.phaseStart <= phase && (action.phaseEnd ?? phase) >= phase
+      )
+    ) {
+      result.set(actorRound.actorId, 'declared');
+    }
+  }
+  return result;
+};
+
 /**
  * AP range of the action types the palette declares, as rmu-api-tactical sets them (spec 011, §3), shown before the
  * action exists. A maneuver takes its skill's profile: it is only known once declared.

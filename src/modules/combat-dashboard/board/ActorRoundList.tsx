@@ -5,6 +5,7 @@ import { EmptyState, LoadingState } from '@labcabrera-rmu/rmu-react-shared-lib';
 import { useCombatGame, useCombatRound } from '../../combat/combat-context';
 import { useCombatPanel } from '../../combat/combat-panel-context';
 import { useElementWidth } from '../../hooks/useElementWidth';
+import { phaseDeclarations } from '../../services/ap-service';
 import { phaseNumber } from '../../services/phase-service';
 import CombatActorRoundListItem from './ActorRoundListItem';
 import {
@@ -30,7 +31,7 @@ const CombatActorRoundList: FC = () => {
   // Until the board is measured, the window breakpoint decides.
   const withEffects = boardWidth === null ? wideWindow : boardWidth >= ROUND_GRID_MIN_WIDTH;
   const { game } = useCombatGame();
-  const { actorRounds, displayRound } = useCombatRound();
+  const { actorRounds, roundActions, displayRound } = useCombatRound();
   const { selectedActorRoundId, openActor, openAction, openDeclare } = useCombatPanel();
   const [phonePhase, setPhonePhase] = useState<number | null>(null);
 
@@ -44,11 +45,18 @@ const CombatActorRoundList: FC = () => {
   const shownPhase = phonePhase ?? (currentPhase <= 4 ? currentPhase : 1);
   const columns = withEffects ? ROUND_GRID_COLUMNS : ROUND_GRID_COLUMNS_NO_EFFECTS;
 
+  // Who has declared in the current phase and whose turn it is, while actions are being declared.
+  const declarations =
+    !history && currentPhase <= 4 && game.status === 'in_progress'
+      ? phaseDeclarations(actorRounds, roundActions ?? [], currentPhase)
+      : undefined;
+
   const items = actorRounds.map((actorRound, index) => (
     <CombatActorRoundListItem
       key={actorRound.id ?? index}
       actorRound={actorRound}
       displayPhase={displayPhase}
+      phaseDeclaration={declarations?.get(actorRound.actorId)}
       compact={compact}
       withEffects={withEffects}
       columns={columns}
