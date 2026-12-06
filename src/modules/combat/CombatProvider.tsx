@@ -103,6 +103,12 @@ export const CombatProvider: FC<{
   });
   const game = gameQuery.data ?? null;
 
+  // Past the initiative phase every initiative is rolled: the actors are listed by it unless the user picks the name.
+  const initiativesRolled = game ? game.phase !== 'initiative' : null;
+  useEffect(() => {
+    if (initiativesRolled !== null) setRoundActorSort(initiativesRolled ? 'initiative' : 'name');
+  }, [initiativesRolled, game?.id, game?.round]);
+
   const actorRoundsQuery = useQuery<ActorRound[], Error>({
     ...live,
     queryKey: actorRoundsKey,

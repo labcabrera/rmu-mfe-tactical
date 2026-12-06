@@ -91,7 +91,11 @@ const Combat: FC<BoardCombatProps> = ({
     hostSort.current = sort;
     setRoundActorSort(sort);
   }, [sort, setRoundActorSort]);
+  // Only a change made here is told: on mounting, the order here is still the default and the board's own wins.
+  const lastSort = useRef(roundActorSort);
   useEffect(() => {
+    if (roundActorSort === lastSort.current) return;
+    lastSort.current = roundActorSort;
     if (roundActorSort !== hostSort.current) sortChanged.current?.(roundActorSort);
   }, [roundActorSort]);
 
