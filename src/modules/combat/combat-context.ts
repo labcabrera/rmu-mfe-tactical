@@ -1,5 +1,5 @@
 import { createContext, Dispatch, SetStateAction, useContext } from 'react';
-import { Character, Faction, Npc, StrategicGame, TacticalGame } from '@labcabrera-rmu/rmu-react-shared-lib';
+import { Character, Faction, LiveStatus, Npc, StrategicGame, TacticalGame } from '@labcabrera-rmu/rmu-react-shared-lib';
 import { Action } from '../api/action.dto';
 import { ActorRound } from '../api/actor-rounds.dto';
 
@@ -43,6 +43,23 @@ export type CombatActionsValue = {
   /** Loads again everything of the combat: game, round, characters, NPCs and factions. */
   reloadCombat: () => void;
 };
+
+/** The live updates of the combat (workspace spec 111). */
+export type CombatLiveValue = {
+  /** Whether the changes of other users arrive by themselves. */
+  status: LiveStatus;
+  /** Actions another user changed since they were last opened here. */
+  changedActionIds: readonly string[];
+  /** The user has seen the latest of an action. */
+  clearChangedAction: (actionId: string) => void;
+};
+
+export const CombatLiveContext = createContext<CombatLiveValue>({
+  status: 'off',
+  changedActionIds: [],
+  clearChangedAction: () => undefined,
+});
+export const useCombatLive = (): CombatLiveValue => useContext(CombatLiveContext);
 
 export const CombatGameContext = createContext<CombatGameValue | undefined>(undefined);
 export const CombatRoundContext = createContext<CombatRoundValue | undefined>(undefined);
