@@ -1,0 +1,45 @@
+@startuml c4-component
+!include <C4/C4_Component>
+
+title rmu-mfe-tactical - Components
+
+System_Ext(shell, "rmu-mfe-shell", "Host application: sign-in, layout and routes to the remotes.")
+System_Ext(board, "rmu-mfe-tactical-board", "Remote of the visual board of a tactical game.")
+System_Ext(assets, "rmu-mfe-assets", "Static images and translations.")
+System_Ext(tactical_api, "rmu-api-tactical", "Tactical games, rounds, actors and actions.")
+System_Ext(board_api, "rmu-api-tactical-board", "Board layout of a tactical game.")
+System_Ext(other_apis, "Other RMU APIs", "rmu-api-strategic, rmu-api-core, rmu-api-npcs, rmu-api-items, rmu-api-spells and rmu-api-media.")
+
+System_Boundary(tactical, "rmu-mfe-tactical") {
+  Component(remote, "Remote entry", "Webpack Module Federation", "Exposes the application as tactical/TacticalApp and the combat module as tactical/BoardCombat.")
+  Component(app, "Application and routes", "React Router", "Maps each path under /tactical to a page, loaded on demand.")
+  Component(game_pages, "Game pages", "React, MUI", "List, view and form of tactical games, with the roster, the sides and the outcome.")
+  Component(dashboard, "Combat dashboard", "React, MUI", "The round of a game: actors, action palette, resolution flows, log and damage.")
+  Component(board_combat, "Board combat module", "React, MUI", "Action palette, resolution dialog and round header of the dashboard, for the tactical board.")
+  Component(provider, "Combat provider", "React Query", "Loads the game, its round and its actions, and reads them again when the live stream says they changed.")
+  Component(api_clients, "API clients", "TypeScript", "Calls of rmu-api-tactical for actions, actor rounds, sides, roster and fear checks.")
+  Component(shared_lib, "Shared library", "rmu-react-shared-lib", "UI components, HTTP client, other API clients, live stream reader and translation helpers, bundled into the remote.")
+}
+
+Rel(shell, remote, "Loads tactical-app.js and mounts", "Module Federation")
+Rel(board, remote, "Loads tactical-app.js and renders BoardCombat", "Module Federation")
+Rel(remote, app, "Renders")
+Rel(remote, board_combat, "Renders")
+Rel(app, game_pages, "Routes to")
+Rel(app, dashboard, "Routes to")
+Rel(board_combat, dashboard, "Reuses the palette, the dialogs and the step buttons of")
+Rel(dashboard, provider, "Reads the combat from")
+Rel(board_combat, provider, "Reads the combat from")
+Rel(dashboard, api_clients, "Declares and resolves actions with")
+Rel(game_pages, shared_lib, "Builds its screens and calls the APIs with")
+Rel(provider, api_clients, "Reads actor rounds and actions with")
+Rel(provider, shared_lib, "Reads the game and listens to the live stream with")
+Rel(api_clients, shared_lib, "Sends its requests through the HTTP client of")
+Rel(shared_lib, tactical_api, "Reads and changes games, rounds and actions", "REST/HTTPS")
+Rel(shared_lib, tactical_api, "Listens to the changes of a game", "Server-sent events")
+Rel(shared_lib, board_api, "Checks whether a game has a board", "REST/HTTPS")
+Rel(shared_lib, other_apis, "Reads campaigns, characters, NPCs, catalogs and images", "REST/HTTPS")
+Rel(shared_lib, assets, "Loads images and translations", "HTTPS")
+
+SHOW_LEGEND()
+@enduml
