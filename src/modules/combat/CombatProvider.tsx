@@ -1,5 +1,5 @@
 /* eslint-disable react-hooks/exhaustive-deps */
-import { useEffect, useMemo, useState, ReactNode, Dispatch, SetStateAction, FC } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, ReactNode, Dispatch, SetStateAction, FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
 import {
@@ -7,6 +7,13 @@ import {
   ENVIRONMENT_FACTION_ID,
   environmentFactionName,
   Faction,
+  apiTacticalUrl,
+  combatActionInfo,
+  GameNotice,
+  gameNoticesText,
+  LiveStatus,
+  useGameEvents,
+  useLiveMessages,
   fetchAllPages,
   fetchCharacters,
   fetchFactions,
@@ -29,6 +36,8 @@ import {
   CombatActionsValue,
   CombatGameContext,
   CombatGameValue,
+  CombatLiveContext,
+  CombatLiveValue,
   CombatRoundContext,
   CombatRoundValue,
   RoundActorSort,
@@ -51,7 +60,15 @@ const writeCache = <T,>(client: QueryClient, key: QueryKey, action: SetStateActi
 
 export const CombatProvider: FC<{
   children: ReactNode;
-}> = ({ children }) => {
+  /**
+   * Whether it listens to the live stream of the game (workspace spec 111). The tactical board, which loads this
+   * provider inside `BoardCombat`, listens itself and passes what it hears: `false` there, with its `liveStatus`.
+   */
+  live?: boolean;
+  liveStatus?: LiveStatus;
+  /** The latest notices the host heard, when it is the one that listens: their actions are marked as changed. */
+  heard?: GameNotice[];
+}> = ({ children, live: listens = true, liveStatus, heard }) => {
   const { t } = useTranslation();
   const auth = useAuth();
   const notify = useApiNotify();
@@ -85,6 +102,12 @@ export const CombatProvider: FC<{
     enabled: gameId !== null,
   });
   const game = gameQuery.data ?? null;
+
+  // Past the initiative phase every initiative is rolled: the actors are listed by it unless the user picks the name.
+  const initiativesRolled = game ? game.phase !== 'initiative' : null;
+  useEffect(() => {
+    if (initiativesRolled !== null) setRoundActorSort(initiativesRolled ? 'initiative' : 'name');
+  }, [initiativesRolled, game?.id, game?.round]);
 
   const actorRoundsQuery = useQuery<ActorRound[], Error>({
     ...live,
@@ -262,6 +285,74 @@ export const CombatProvider: FC<{
     };
   }, [client, scope, gameKey, roundScope, actorRoundsKey, actionsKey, charactersKey]);
 
+  // Workspace spec 111: the changes of other users. A notice carries no data: what it touches is read again, and the
+  // user is told who did what.
+  const [changedActionIds, setChangedActionIds] = useState<string[]>([]);
+  // What the others do stays in the lower right corner until the user closes it.
+  const liveMessages = useLiveMessages();
+  const userId = useRef(auth.user?.profile.sub);
+  userId.current = auth.user?.profile.sub;
+  const names = useRef({ game, strategicGame, actorRounds });
+  names.current = { game, strategicGame, actorRounds };
+  const onNotices = useCallback(
+    (notices: GameNotice[]) => {
+      const onlyRound = notices.every((notice) => notice.entity.kind !== 'game');
+      client.invalidateQueries({ queryKey: onlyRound ? [...scope, 'round'] : scope });
+      markChanged(notices);
+      // Another tab of this same user is brought up to date without a message (decision 6).
+      const foreign = notices.filter((notice) => notice.by?.userId !== userId.current);
+      if (foreign.length === 0) return;
+      const known = names.current;
+      liveMessages.push(
+        gameNoticesText(
+          foreign,
+          {
+            user: (userId) => known.strategicGame?.members?.find((member) => member.userId === userId)?.userName,
+            actor: (actorId) =>
+              known.actorRounds?.find((round) => round.actorId === actorId)?.actorName ??
+              known.game?.actors.find((actor) => actor.id === actorId)?.name,
+            action: (actionType) => t(combatActionInfo(actionType).labelKey),
+          },
+          t
+        )
+      );
+    },
+    [client, scope, liveMessages.push, t]
+  );
+  const streamStatus = useGameEvents(
+    listens && gameId && apiTacticalUrl ? `${apiTacticalUrl}/tactical-games/${gameId}/events` : undefined,
+    { onNotices, onResync: actions.reloadCombat }
+  );
+  const markChanged = (notices: GameNotice[]) => {
+    const touched = notices
+      .filter((notice) => notice.entity.kind === 'action' && notice.entity.id)
+      .map((notice) => notice.entity.id as string);
+    if (touched.length > 0) setChangedActionIds((previous) => [...new Set([...previous, ...touched])]);
+  };
+  useEffect(() => {
+    if (heard) markChanged(heard);
+  }, [heard]);
+  const clearChangedAction = useCallback(
+    (actionId: string) =>
+      setChangedActionIds((previous) =>
+        previous.includes(actionId) ? previous.filter((id) => id !== actionId) : previous
+      ),
+    []
+  );
+  useEffect(() => setChangedActionIds([]), [gameId]);
+  const liveValue = useMemo<CombatLiveValue>(
+    () => ({ status: listens ? streamStatus : (liveStatus ?? 'off'), changedActionIds, clearChangedAction }),
+    [listens, streamStatus, liveStatus, changedActionIds, clearChangedAction]
+  );
+
+  // Somebody else started a round while this one was on screen: the view follows the game to the new one.
+  const shownRound = useRef<number | null>(null);
+  useEffect(() => {
+    const previous = shownRound.current;
+    shownRound.current = game?.round ?? null;
+    if (game && previous !== null && previous !== game.round && displayRound === previous) setDisplayRound(game.round);
+  }, [game?.round]);
+
   // A game starts on its current round; the order of these two effects matters when the data is already there.
   useEffect(() => {
     setDisplayRound(null);
@@ -283,7 +374,8 @@ export const CombatProvider: FC<{
   );
 
   return (
-    <>
+    <CombatLiveContext.Provider value={liveValue}>
+      {liveMessages.element}
       <CombatGameContext.Provider value={gameValue}>
         <CombatRoundContext.Provider value={roundValue}>
           <CombatActionsContext.Provider value={actions}>{children}</CombatActionsContext.Provider>
@@ -299,6 +391,6 @@ export const CombatProvider: FC<{
           )}
         </TechnicalInfo>
       )}
-    </>
+    </CombatLiveContext.Provider>
   );
 };

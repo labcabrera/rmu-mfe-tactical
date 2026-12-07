@@ -1,10 +1,10 @@
-import { FC } from 'react';
+import { FC, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Box, Chip, Stack } from '@mui/material';
+import { Alert, Box, Button, Chip, Stack } from '@mui/material';
 import { ActionStateMarker, RmuDialog } from '@labcabrera-rmu/rmu-react-shared-lib';
 import { Action } from '../../api/action.dto';
 import { ActorRound } from '../../api/actor-rounds.dto';
-import { useCombatRound } from '../../combat/combat-context';
+import { useCombatLive, useCombatRound } from '../../combat/combat-context';
 import { useOpenRounds } from '../../hooks/useOpenRounds';
 import { actionLabel, actionResult, actionState, actionStateTooltip } from '../board/action-view';
 import ActionResolutionFlow from '../flows/ActionResolutionFlow';
@@ -29,6 +29,15 @@ const ActionResolutionDialog: FC<{
   const { actorRounds } = useCombatRound();
   const openRounds = useOpenRounds();
   const open = Boolean(action && actorRound);
+  // Workspace spec 111: another user changed the open action. Its data is already the new one, but the forms of the
+  // flow keep what was typed over the old one, so the user chooses when to start them again.
+  const { changedActionIds, clearChangedAction } = useCombatLive();
+  const [reloads, setReloads] = useState(0);
+  const actionId = action?.id;
+  useEffect(() => {
+    if (actionId) clearChangedAction(actionId);
+  }, [actionId, clearChangedAction]);
+  const changedElsewhere = !!actionId && changedActionIds.includes(actionId);
   // Workspace spec 085, decision 5: in the parry step the defenders decide, not the attacker
   const deciders =
     action?.status === 'parry'
@@ -84,10 +93,30 @@ const ActionResolutionDialog: FC<{
       // fit in view.
       paperSx={{ height: { md: 'min(88vh, 960px)' }, maxWidth: { md: 'min(96vw, 1800px)' } }}
     >
+      {changedElsewhere && (
+        <Alert
+          severity="warning"
+          square
+          action={
+            <Button
+              color="inherit"
+              size="small"
+              onClick={() => {
+                setReloads((count) => count + 1);
+                clearChangedAction(actionId);
+              }}
+            >
+              {t('live-action-reload')}
+            </Button>
+          }
+        >
+          {t('live-action-changed')}
+        </Alert>
+      )}
       {action && actorRound && (
         <NextPendingLabelContext.Provider value={nextPendingLabel}>
           <ActionResolutionFlow
-            key={action.id}
+            key={`${action.id}:${reloads}`}
             action={action}
             actorRound={actorRound}
             onDeleted={onDeleted}

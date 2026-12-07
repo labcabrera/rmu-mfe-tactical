@@ -405,6 +405,8 @@ export type ActorRoundAttack = {
   fumble: number;
   canThrow: boolean;
   ranges: ActorRoundAttackRange[] | undefined;
+  /** Reach of a melee attack in feet; null or absent when unknown (NPCs, older actor rounds). */
+  meleeRange?: number | null;
   twoHanded?: boolean;
   weaponCategory?: WeaponCategory;
   /** Item of the attack (spec 019). */

@@ -1,0 +1,37 @@
+@startuml c4-context
+!include <C4/C4_Context>
+
+title rmu-mfe-tactical - System context
+
+Person(user, "Player or game master", "Plays the combat of a tactical game: the game master runs the rounds, the players act with their characters.")
+System(tactical, "rmu-mfe-tactical", "Micro frontend for the tactical games and the combat dashboard of RMU Engine.")
+System_Ext(shell, "rmu-mfe-shell", "Host application: sign-in, layout and routes to the remotes.")
+System_Ext(board, "rmu-mfe-tactical-board", "Remote of the visual board of a tactical game.")
+System_Ext(assets, "rmu-mfe-assets", "Static images and translations.")
+System_Ext(tactical_api, "rmu-api-tactical", "Tactical games, rounds, actors and actions.")
+System_Ext(board_api, "rmu-api-tactical-board", "Board layout of a tactical game.")
+System_Ext(strategic_api, "rmu-api-strategic", "Campaigns, factions, characters and their items.")
+System_Ext(core_api, "rmu-api-core", "Catalogs and rule tables.")
+System_Ext(npcs_api, "rmu-api-npcs", "NPCs and creatures.")
+System_Ext(items_api, "rmu-api-items", "Item catalog.")
+System_Ext(spells_api, "rmu-api-spells", "Spell lists.")
+System_Ext(media_api, "rmu-api-media", "Images uploaded by users.")
+System_Ext(keycloak, "Keycloak", "Identity provider of the rmu realm.")
+
+Rel(user, shell, "Opens RMU Engine in", "HTTPS")
+Rel(shell, tactical, "Loads and mounts under /tactical", "Module Federation")
+Rel(shell, keycloak, "Signs the user in", "OIDC")
+Rel(board, tactical, "Loads the combat module BoardCombat", "Module Federation")
+Rel(tactical, tactical_api, "Reads and changes games, rounds and actions", "REST/HTTPS")
+Rel(tactical, tactical_api, "Listens to the changes of a game", "Server-sent events")
+Rel(tactical, board_api, "Checks whether a game has a board", "REST/HTTPS")
+Rel(tactical, strategic_api, "Reads campaigns, factions, characters and items", "REST/HTTPS")
+Rel(tactical, core_api, "Reads skills, enumerations and rule tables", "REST/HTTPS")
+Rel(tactical, npcs_api, "Reads the NPCs of the roster", "REST/HTTPS")
+Rel(tactical, items_api, "Reads poisons and herbs", "REST/HTTPS")
+Rel(tactical, spells_api, "Reads the spell lists", "REST/HTTPS")
+Rel(tactical, media_api, "Lists and uploads the image of a game", "REST/HTTPS")
+Rel(tactical, assets, "Loads images and translations", "HTTPS")
+
+SHOW_LEGEND()
+@enduml

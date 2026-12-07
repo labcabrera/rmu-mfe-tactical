@@ -1,9 +1,10 @@
 import { FC, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { alpha, Box, Button, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, alpha, Box, Button, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { CharacterPicker, formatBonus, NumberPadField, obMargin, Panel } from '@labcabrera-rmu/rmu-react-shared-lib';
 import { Action, ActionAttack, PROTECT_POSITIONS, ProtectPosition } from '../../../api/action.dto';
 import { ActorRound, ActorRoundAttack } from '../../../api/actor-rounds.dto';
+import { formatFeet, rangeAt, useBoardTargeting } from '../../../combat/board-targeting-context';
 import { useCombatRound } from '../../../combat/combat-context';
 import { useActorRoundOption } from '../../../hooks/useActorRoundOption';
 import { useSides } from '../../../hooks/useSides';
@@ -30,6 +31,9 @@ const threatens = (action: Action, actorId: string) =>
  * without OB this round is a dimmed line; the OB of each attack shows how it splits, and what the round leaves to
  * parry, in amber when it is nothing and enemies still attack the actor.
  */
+/** Reach of a melee attack without one of its own, in feet. */
+const DEFAULT_MELEE_REACH = 5;
+
 const AttackTargetsStep: FC<{
   kind: AttackKind;
   actorRound: ActorRound;
@@ -65,6 +69,8 @@ const AttackTargetsStep: FC<{
   const { actorRounds, roundActions } = useCombatRound();
   const { sameSide } = useSides();
   const toOption = useActorRoundOption();
+  // Workspace spec 107: on the tactical board the distance to each actor is known.
+  const board = useBoardTargeting();
   // Penalties apply to the roll (the API adds them), not to the OB to spend.
   const penalty = (actorRound.penalty?.modifiers ?? []).reduce((sum, m) => sum + m.value, 0);
 
@@ -89,6 +95,29 @@ const AttackTargetsStep: FC<{
   const optional = usable.length > 1;
   // The reserve is the same for the whole action: it goes with the first attack that has a target.
   const reserveOwner = usable.find((attack) => !!attack.modifiers.targetId)?.attackName;
+
+  // Reach of a melee weapon; an attack without one (NPCs) reaches the next square.
+  const reachOf = (weapon: ActorRoundAttack | undefined) => weapon?.meleeRange || DEFAULT_MELEE_REACH;
+  /** The distance to the target on the board, as a warning when the weapon does not get there. It never blocks. */
+  const distanceNotice = (weapon: ActorRoundAttack | undefined, targetId: string) => {
+    const distance = board?.distances[targetId];
+    if (distance === undefined) return null;
+    const target = (actorRounds ?? []).find((ar) => ar.actorId === targetId)?.actorName ?? '';
+    const values = { target, distance: formatFeet(distance) };
+    if (kind === 'melee' && distance > reachOf(weapon)) {
+      return (
+        <Alert severity="warning">{t('target-out-of-reach', { ...values, reach: formatFeet(reachOf(weapon)) })}</Alert>
+      );
+    }
+    if (kind === 'ranged' && weapon?.ranges?.length && rangeAt(weapon.ranges, distance) === null) {
+      return <Alert severity="warning">{t('target-out-of-range', values)}</Alert>;
+    }
+    return (
+      <Typography variant="caption" color="text.secondary" component="div">
+        {t('target-distance', values)}
+      </Typography>
+    );
+  };
 
   if (attacks.length === 0) {
     return (
@@ -165,8 +194,15 @@ const AttackTargetsStep: FC<{
                 <TargetPicker
                   sourceActorRound={actorRound}
                   value={targetId}
-                  onChange={(id) => onTarget(attack.attackName, id)}
+                  reach={kind === 'melee' ? reachOf(weapon) : undefined}
+                  onChange={(id) => {
+                    onTarget(attack.attackName, id);
+                    // The shot is declared at the distance the board measures; it can still be changed.
+                    const proposed = kind === 'ranged' ? rangeAt(weapon?.ranges, board?.distances[id]) : null;
+                    if (proposed !== null) onRange(attack.attackName, proposed);
+                  }}
                 />
+                {targetId && distanceNotice(weapon, targetId)}
                 {targetId && (
                   <>
                     {fixedOb !== null && fixedOb !== undefined ? (

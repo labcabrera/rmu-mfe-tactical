@@ -1,4 +1,4 @@
-import { FC, KeyboardEvent, useMemo, useRef, useState } from 'react';
+import { FC, KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Box,
@@ -51,6 +51,11 @@ const PaletteContent: FC<{
   onHeal: (entry: PaletteEntry) => void;
   onWeapon: (entry: PaletteEntry) => void;
   onClosePalette: () => void;
+  /**
+   * Key of an entry to choose at once, without showing the list: the tactical board declares with its own buttons
+   * (workspace spec 110). An entry that is missing or not available closes the palette.
+   */
+  autoEntryKey?: string | null;
 }> = ({
   actorRound,
   phase,
@@ -65,6 +70,7 @@ const PaletteContent: FC<{
   onHeal,
   onWeapon,
   onClosePalette,
+  autoEntryKey,
 }) => {
   const { t } = useTranslation();
   const groups = usePaletteGroups(actorRound, phase, currentPhase);
@@ -103,6 +109,17 @@ const PaletteContent: FC<{
     else onCreate(entry);
   };
 
+  const chosen = useRef(false);
+  useEffect(() => {
+    if (!autoEntryKey || chosen.current) return;
+    chosen.current = true;
+    const entry = groups.flatMap((g) => g.entries).find((each) => each.key === autoEntryKey);
+    if (entry && !entry.unavailable) choose(entry);
+    else onClose();
+    // Once, with the groups of the first render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoEntryKey]);
+
   const onFilterKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Enter') {
       const first = visible.flatMap((g) => g.entries).find((entry) => !entry.unavailable);
@@ -112,6 +129,8 @@ const PaletteContent: FC<{
       listRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])')?.focus();
     }
   };
+
+  if (autoEntryKey) return null;
 
   return (
     <Box>

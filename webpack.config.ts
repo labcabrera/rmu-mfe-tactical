@@ -144,6 +144,8 @@ export default (_env: unknown, argv: { mode?: string }): Configuration => {
         filename: 'tactical-app.js',
         exposes: {
           './TacticalApp': './src/App.tsx',
+          // The combat of the dashboard, for the tactical board (workspace spec 107)
+          './BoardCombat': './src/exposed/BoardCombat.tsx',
         },
         shared: {
           react: { singleton: true, requiredVersion: deps.react },
