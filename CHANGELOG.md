@@ -1,3 +1,24 @@
+# [0.10.0](https://github.com/labcabrera/rmu-mfe-tactical/compare/0.9.0...0.10.0) (2026-12-07)
+
+
+### Bug Fixes
+
+* board keeps its own order when the combat module mounts ([61c6d92](https://github.com/labcabrera/rmu-mfe-tactical/commit/61c6d9299e2ea1a59e23607e5619be5c018da054))
+
+
+### Features
+
+* actors listed by initiative past the initiative phase ([3af7927](https://github.com/labcabrera/rmu-mfe-tactical/commit/3af7927b6e6975c6dfccd688bea6fc78ffc587ee))
+* declaration state per phase and turn highlight in the combat dashboard ([08fadd6](https://github.com/labcabrera/rmu-mfe-tactical/commit/08fadd603117df02a80d3f4c0bc9cf80b3a21491))
+* declare one palette entry from the tactical board ([cc96170](https://github.com/labcabrera/rmu-mfe-tactical/commit/cc961704405c1f2b41f413a1fcde4b44dd930372))
+* expose the combat of the dashboard to the tactical board ([c6a40de](https://github.com/labcabrera/rmu-mfe-tactical/commit/c6a40dee6967d4d5da4b4b4ac4bacd13e58715eb))
+* expose the movement form for the tactical board ([5e7be71](https://github.com/labcabrera/rmu-mfe-tactical/commit/5e7be71996b2b12928bc0e8ccc1b112c7ee5b968))
+* live messages in the lower right corner, closed by the user ([1859e69](https://github.com/labcabrera/rmu-mfe-tactical/commit/1859e69914d3fde1a1c1438fc761a503c09ac1ad))
+* live updates of the combat dashboard ([faf5f22](https://github.com/labcabrera/rmu-mfe-tactical/commit/faf5f22a6d3513a2507d578aff5691ac68b5b192))
+* no message for the changes of another tab of the same user ([896e62f](https://github.com/labcabrera/rmu-mfe-tactical/commit/896e62fe40ec342c9f82691367304bf0d844069d))
+* open or create the board from the combat dashboard ([5c57449](https://github.com/labcabrera/rmu-mfe-tactical/commit/5c57449eafeeb5c3fae455a5cbb5bc9bee88dd15))
+* round header of the dashboard for the tactical board ([4f58af1](https://github.com/labcabrera/rmu-mfe-tactical/commit/4f58af1a15e21e9ae546ae15ef2cf5529867c772))
+
 # [0.9.0](https://github.com/labcabrera/rmu-mfe-tactical/compare/0.8.0...0.9.0) (2026-11-11)
 
 
