@@ -36,7 +36,7 @@ const ActorRoundMovement: FC<{ actorRound: ActorRound }> = ({ actorRound }) => {
   const round = roundMovement(roundActions ?? [], actorRound.actorId, actorRound.round);
   const roundPace = round.normalPace;
   const ap = apTotals(actorRound);
-  const freePace = round.freeReached?.pace;
+  const freePace = round.freeReached;
   const limit = bmr * PACES[paceIndex(max.pace)].perRound;
   const footwork = getSkillBonus('footwork', actorRound);
   const accumulator = actorRound.fatigue?.accumulator ?? 0;

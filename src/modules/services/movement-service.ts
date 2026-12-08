@@ -47,16 +47,15 @@ export const paceFatigue = (previousPace: string | undefined, pace: string): num
 const isMovement = (action: Action) => action.actionType === 'movement';
 const isResolved = (action: Action) => action.status === 'completed';
 
-/** The fastest pace the actor already moved at in the round, and the phases of that movement. */
-export type ReachedPace = { pace: string; phaseStart: number; phaseEnd: number };
-
-const fastestPace = (movements: Action[], paceOf: (action: Action) => string | undefined, maxPace: string) =>
-  movements.filter(isResolved).reduce<ReachedPace | undefined>((fastest, action) => {
-    const index = Math.min(paceIndex(paceOf(action)), paceIndex(maxPace));
-    if (index < 0 || (fastest && index <= paceIndex(fastest.pace))) return fastest;
-    const phaseEnd = action.phaseEnd ?? action.phaseStart;
-    return { pace: PACES[index].id, phaseStart: action.phaseStart, phaseEnd };
-  }, undefined);
+/** The fastest pace of the resolved `movements`, up to `maxPace`. */
+const fastestPace = (
+  movements: Action[],
+  paceOf: (action: Action) => string | undefined,
+  maxPace: string
+): string | undefined => {
+  const fastest = Math.max(-1, ...movements.filter(isResolved).map((action) => paceIndex(paceOf(action))));
+  return fastest < 0 ? undefined : PACES[Math.min(fastest, paceIndex(maxPace))].id;
+};
 
 /** What the movement of an actor comes to in the round, leaving out `except` (the movement being resolved). */
 export const roundMovement = (actions: Action[], actorId: string, round: number, except?: string) => {

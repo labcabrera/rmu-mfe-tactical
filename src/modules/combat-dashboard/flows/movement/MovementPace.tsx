@@ -1,11 +1,11 @@
 import { FC } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Box, ButtonBase, Chip, FormControlLabel, Stack, Switch, Typography } from '@mui/material';
-import { ChipRow, formatBonus, selectableSx } from '@labcabrera-rmu/rmu-react-shared-lib';
+import { ChipRow, selectableSx } from '@labcabrera-rmu/rmu-react-shared-lib';
 import { ActionMovement, MOVEMENT_TABLE } from '../../../api/action.dto';
 import { ActorRound } from '../../../api/actor-rounds.dto';
 import { apTotals } from '../../../services/ap-service';
-import { NORMAL_PACES, paceIndex, PACES } from '../../../services/movement-service';
+import { NORMAL_PACES } from '../../../services/movement-service';
 import {
   backwardsChange,
   freePaceOption,
@@ -27,11 +27,10 @@ type PaceProps = {
   onChange: (change: Partial<Modifiers>) => void;
 };
 
-/** The AP the actor has used and the fastest pace it already moved at in the round, which a slower one does not undo. */
+/** The AP the actor has used and the fastest pace it already paid with AP in the round, which a slower one does not undo. */
 export const RoundMovementSummary: FC<{ plan: MovementPlan; actorRound: ActorRound }> = ({ plan, actorRound }) => {
   const { t } = useTranslation();
-  const { freeReached, paidReached, previousAp } = plan;
-  const penalty = freeReached ? (PACES[paceIndex(freeReached.pace)].penalty ?? 0) : 0;
+  const { paidReached, previousAp } = plan;
   return (
     <Stack spacing={1}>
       <ChipRow>
@@ -40,19 +39,9 @@ export const RoundMovementSummary: FC<{ plan: MovementPlan; actorRound: ActorRou
           <Chip size="small" variant="outlined" label={t('movement-previous-ap', { count: previousAp })} />
         )}
       </ChipRow>
-      {freeReached && penalty < 0 && (
-        <Alert severity="warning" variant="outlined">
-          {t(freeReached.phaseEnd > freeReached.phaseStart ? 'movement-reached-free-phases' : 'movement-reached-free', {
-            pace: t(freeReached.pace),
-            penalty: formatBonus(penalty),
-            phase: freeReached.phaseStart,
-            end: freeReached.phaseEnd,
-          })}
-        </Alert>
-      )}
       {paidReached && (
         <Alert severity="info" variant="outlined">
-          {t('movement-reached-paid', { pace: t(paidReached.pace) })}
+          {t('movement-reached-paid', { pace: t(paidReached) })}
         </Alert>
       )}
     </Stack>
@@ -61,8 +50,8 @@ export const RoundMovementSummary: FC<{ plan: MovementPlan; actorRound: ActorRou
 
 /** Marks the pace the actor already reached: `warning` when it penalizes actions, `info` when it was paid with AP. */
 const reachedMark = ({ freeReached, paidReached }: MovementPlan, pace: string): 'warning' | 'info' | undefined => {
-  if (freeReached?.pace === pace) return 'warning';
-  return paidReached?.pace === pace ? 'info' : undefined;
+  if (freeReached === pace) return 'warning';
+  return paidReached === pace ? 'info' : undefined;
 };
 
 /** A pace to choose: its name and multiplier, why it cannot be taken or what it costs, and the distance it covers. */

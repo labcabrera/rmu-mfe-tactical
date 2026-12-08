@@ -10,13 +10,7 @@ import { Action } from '../../api/action.dto';
 import { useCombatGame, useCombatRound, useCombatActions } from '../../combat/combat-context';
 import { useBusyAction } from '../../hooks/useBusyAction';
 import { useOpenRounds } from '../../hooks/useOpenRounds';
-import {
-  actorCannotAct,
-  apFreeInPhase,
-  isActionActionable,
-  isActionClosed,
-  isResolutionBlocked,
-} from '../../services/ap-service';
+import { apFreeInPhase, isActionClosed, isResolutionBlocked } from '../../services/ap-service';
 import { phaseNumber } from '../../services/phase-service';
 import ForceResolutionDialog from '../dialogs/ForceResolutionDialog';
 import { NextPendingLabelContext } from '../panel/next-pending-context';
@@ -72,7 +66,7 @@ const ActionFlow: FC<{
   const auth = useAuth();
   const notify = useApiNotify();
   const { game } = useCombatGame();
-  const { actorRounds, roundActions } = useCombatRound();
+  const { actorRounds } = useCombatRound();
   const { updateAction, refreshActorRounds } = useCombatActions();
   const { requestDelete, dialog } = useDeleteAction(action, onDeleted);
   const [reviewing, setReviewing] = useState<string | null>(null);
@@ -94,24 +88,6 @@ const ActionFlow: FC<{
   const canSpend = currentRound && declared && !action.freeAction && freeAp > 0;
   const canHold = currentRound && declared && atMax;
   const canForce = !done && !forced;
-
-  // Workspace spec 083, decision 2 (§8.3): a warning, not a rule. The game master may have a reason to go out of order,
-  // and the ones who tie act at the same time.
-  const waitsForResolution = (each: Action) => isActionActionable(each) || each.status === 'parry';
-  const initiativeOf = (actorId: string) => actorRounds?.find((ar) => ar.actorId === actorId)?.initiative?.total ?? 0;
-  const faster =
-    currentRound && !done && !action.reaction && waitsForResolution(action)
-      ? (roundActions ?? [])
-          .filter(
-            (each) =>
-              each.actorId !== action.actorId &&
-              waitsForResolution(each) &&
-              initiativeOf(each.actorId) > initiativeOf(action.actorId)
-          )
-          .map((each) => actorRounds?.find((ar) => ar.actorId === each.actorId))
-          .filter((ar): ar is NonNullable<typeof ar> => !!ar && !actorCannotAct(ar))
-          .sort((a, b) => (b.initiative?.total ?? 0) - (a.initiative?.total ?? 0))[0]
-      : undefined;
 
   let main: FlowButton | undefined =
     done && onNextPending
@@ -155,11 +131,6 @@ const ActionFlow: FC<{
             {ended && (
               <Alert severity="info" variant="outlined">
                 {t(`action-status-${action.status}-help`)}
-              </Alert>
-            )}
-            {faster && (
-              <Alert severity="warning" variant="outlined">
-                {t('initiative-order-warning', { actor: faster.actorName, initiative: faster.initiative?.total ?? 0 })}
               </Alert>
             )}
             {!done && main?.resolves && blockedReason ? (

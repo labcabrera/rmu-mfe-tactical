@@ -186,8 +186,8 @@ describe('pace already reached in the round', () => {
         done('3', 'walk', { actionPoints: 1 }),
       ],
     });
-    expect(result.freeReached).toEqual({ pace: 'jog', phaseStart: 1, phaseEnd: 2 });
-    expect(result.paidReached?.pace).toBe('walk');
+    expect(result.freeReached).toBe('jog');
+    expect(result.paidReached).toBe('walk');
     expect(result.previousAp).toBe(1);
   });
 
@@ -198,7 +198,7 @@ describe('pace already reached in the round', () => {
   });
 
   it('counts a dash, and not the movement itself, one unresolved, another round or another actor', () => {
-    expect(plan({ roundActions: [done('1', 'dash')] }).paidReached?.pace).toBe('dash');
+    expect(plan({ roundActions: [done('1', 'dash')] }).paidReached).toBe('dash');
     const ignored = plan({
       roundActions: [
         done('x', 'run', { freeAction: true }),

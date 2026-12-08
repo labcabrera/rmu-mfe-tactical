@@ -143,7 +143,7 @@ export const movementPlan = ({
     normalPaceDisabled,
     chosenPace,
     /** The fastest pace of the round with this movement: choosing a slower one does not lower the one reached. */
-    roundPace: paceIndex(round.paidReached?.pace) > paceIndex(chosenPace) ? round.paidReached?.pace : chosenPace,
+    roundPace: paceIndex(round.paidReached) > paceIndex(chosenPace) ? round.paidReached : chosenPace,
     normalPaceDistance,
     normalDistance,
     talliedFatigue,
