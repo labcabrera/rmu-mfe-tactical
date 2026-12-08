@@ -9,12 +9,13 @@ const DifficultySelect: FC<{
   onChange: (difficulty: string) => void;
   disabled?: boolean;
   minWidth?: number;
-}> = ({ value, onChange, disabled, minWidth = 180 }) => {
+  size?: 'small' | 'medium';
+}> = ({ value, onChange, disabled, minWidth = 180, size = 'small' }) => {
   const { t } = useTranslation();
   return (
     <TextField
       select
-      size="small"
+      size={size}
       label={t('difficulty')}
       value={value}
       onChange={(event) => onChange(event.target.value)}
