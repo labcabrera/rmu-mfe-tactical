@@ -47,6 +47,16 @@ export const paceFatigue = (previousPace: string | undefined, pace: string): num
 const isMovement = (action: Action) => action.actionType === 'movement';
 const isResolved = (action: Action) => action.status === 'completed';
 
+/** The fastest pace of the resolved `movements`, up to `maxPace`. */
+const fastestPace = (
+  movements: Action[],
+  paceOf: (action: Action) => string | undefined,
+  maxPace: string
+): string | undefined => {
+  const fastest = Math.max(-1, ...movements.filter(isResolved).map((action) => paceIndex(paceOf(action))));
+  return fastest < 0 ? undefined : PACES[Math.min(fastest, paceIndex(maxPace))].id;
+};
+
 /** What the movement of an actor comes to in the round, leaving out `except` (the movement being resolved). */
 export const roundMovement = (actions: Action[], actorId: string, round: number, except?: string) => {
   const own = actions.filter((a) => a.actorId === actorId && a.round === round && a.id !== except);
@@ -63,7 +73,23 @@ export const roundMovement = (actions: Action[], actorId: string, round: number,
       (fastest, pace) => (fastest === undefined || paceIndex(pace) > paceIndex(fastest) ? pace : fastest),
       undefined
     );
-  return { own, movements, freeMovements: movements.filter((a) => a.freeAction), normalAp, normalPace, moved };
+  const freeMovements = movements.filter((a) => a.freeAction);
+  return {
+    own,
+    movements,
+    freeMovements,
+    normalAp,
+    normalPace,
+    moved,
+    /** Penalizes the actions made at the same time, as the API does: a slower movement later does not lower it. */
+    freeReached: fastestPace(freeMovements, (a) => a.movement?.modifiers?.pace, 'run'),
+    /** Paid with AP, a dash too: it counts for the fatigue and penalizes no action. */
+    paidReached: fastestPace(
+      movements.filter((a) => !a.freeAction),
+      (a) => a.movement?.modifiers?.pace || paceOfAp(normalAp),
+      'dash'
+    ),
+  };
 };
 
 /**

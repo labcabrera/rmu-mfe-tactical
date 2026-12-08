@@ -118,6 +118,10 @@ export const movementPlan = ({
   const addedFatigue = (chosenPace ? paceFatigue(round.normalPace, chosenPace) : 0) * (fatigueMultiplier || 1);
   return {
     freeMovement,
+    freeReached: round.freeReached,
+    paidReached: round.paidReached,
+    /** AP of the movements already resolved in the round, without this one. */
+    previousAp: round.normalAp,
     actionPoints,
     freeMaxIndex,
     injuryLimit,
@@ -138,6 +142,8 @@ export const movementPlan = ({
     paceReached,
     normalPaceDisabled,
     chosenPace,
+    /** The fastest pace of the round with this movement: choosing a slower one does not lower the one reached. */
+    roundPace: paceIndex(round.paidReached) > paceIndex(chosenPace) ? round.paidReached : chosenPace,
     normalPaceDistance,
     normalDistance,
     talliedFatigue,

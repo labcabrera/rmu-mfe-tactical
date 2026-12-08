@@ -113,6 +113,7 @@ const ShieldManeuverSection: FC<{
                   label={t('shield-maneuver')}
                   input={input}
                   onChange={(value) => onInput(attack.attackName, value)}
+                  skillLabel={t('shield')}
                   skill={maneuver.skill}
                   penalty={penalty}
                   actor={actor}
