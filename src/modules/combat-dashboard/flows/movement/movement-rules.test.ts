@@ -174,6 +174,44 @@ describe('movementPlan', () => {
   });
 });
 
+describe('pace already reached in the round', () => {
+  const done = (id: string, pace: string, patch: object = {}): Action =>
+    action({ id, status: 'completed', movement: { calculated: { distance: 5 }, modifiers: { pace } }, ...patch });
+
+  it('keeps the fastest free movement, whatever came later, apart from the one paid with AP', () => {
+    const result = plan({
+      roundActions: [
+        done('1', 'jog', { freeAction: true, phaseStart: 1, phaseEnd: 2 }),
+        done('2', 'creep', { freeAction: true, phaseStart: 3 }),
+        done('3', 'walk', { actionPoints: 1 }),
+      ],
+    });
+    expect(result.freeReached).toEqual({ pace: 'jog', phaseStart: 1, phaseEnd: 2 });
+    expect(result.paidReached?.pace).toBe('walk');
+    expect(result.previousAp).toBe(1);
+  });
+
+  it('keeps the pace of the round when a slower one is chosen, and raises it with a faster one', () => {
+    const roundActions = [done('1', 'jog')];
+    expect(plan({ roundActions, modifiers: modifiers({ pace: 'walk' }) }).roundPace).toBe('jog');
+    expect(plan({ roundActions, modifiers: modifiers({ pace: 'run' }) }).roundPace).toBe('run');
+  });
+
+  it('counts a dash, and not the movement itself, one unresolved, another round or another actor', () => {
+    expect(plan({ roundActions: [done('1', 'dash')] }).paidReached?.pace).toBe('dash');
+    const ignored = plan({
+      roundActions: [
+        done('x', 'run', { freeAction: true }),
+        done('1', 'run', { freeAction: true, status: 'declared' }),
+        done('2', 'run', { freeAction: true, round: 2 }),
+        done('3', 'run', { freeAction: true, actorId: 'b' }),
+      ],
+    });
+    expect(ignored.freeReached).toBeUndefined();
+    expect(ignored.paidReached).toBeUndefined();
+  });
+});
+
 describe('movementSetupReady', () => {
   it('passes a plain normal movement', () => {
     expect(movementSetupReady(plan(), modifiers())).toBe(true);

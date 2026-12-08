@@ -47,6 +47,17 @@ export const paceFatigue = (previousPace: string | undefined, pace: string): num
 const isMovement = (action: Action) => action.actionType === 'movement';
 const isResolved = (action: Action) => action.status === 'completed';
 
+/** The fastest pace the actor already moved at in the round, and the phases of that movement. */
+export type ReachedPace = { pace: string; phaseStart: number; phaseEnd: number };
+
+const fastestPace = (movements: Action[], paceOf: (action: Action) => string | undefined, maxPace: string) =>
+  movements.filter(isResolved).reduce<ReachedPace | undefined>((fastest, action) => {
+    const index = Math.min(paceIndex(paceOf(action)), paceIndex(maxPace));
+    if (index < 0 || (fastest && index <= paceIndex(fastest.pace))) return fastest;
+    const phaseEnd = action.phaseEnd ?? action.phaseStart;
+    return { pace: PACES[index].id, phaseStart: action.phaseStart, phaseEnd };
+  }, undefined);
+
 /** What the movement of an actor comes to in the round, leaving out `except` (the movement being resolved). */
 export const roundMovement = (actions: Action[], actorId: string, round: number, except?: string) => {
   const own = actions.filter((a) => a.actorId === actorId && a.round === round && a.id !== except);
@@ -63,7 +74,23 @@ export const roundMovement = (actions: Action[], actorId: string, round: number,
       (fastest, pace) => (fastest === undefined || paceIndex(pace) > paceIndex(fastest) ? pace : fastest),
       undefined
     );
-  return { own, movements, freeMovements: movements.filter((a) => a.freeAction), normalAp, normalPace, moved };
+  const freeMovements = movements.filter((a) => a.freeAction);
+  return {
+    own,
+    movements,
+    freeMovements,
+    normalAp,
+    normalPace,
+    moved,
+    /** Penalizes the actions made at the same time, as the API does: a slower movement later does not lower it. */
+    freeReached: fastestPace(freeMovements, (a) => a.movement?.modifiers?.pace, 'run'),
+    /** Paid with AP, a dash too: it counts for the fatigue and penalizes no action. */
+    paidReached: fastestPace(
+      movements.filter((a) => !a.freeAction),
+      (a) => a.movement?.modifiers?.pace || paceOfAp(normalAp),
+      'dash'
+    ),
+  };
 };
 
 /**
