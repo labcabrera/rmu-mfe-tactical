@@ -16,6 +16,7 @@ import { ChipRow, formatBonus, SectionLabel, StatPill } from '@labcabrera-rmu/rm
 import { ActorRound } from '../api/actor-rounds.dto';
 import { useCombatGame, useCombatRound } from '../combat/combat-context';
 import { useSkillService } from '../hooks/useSkillService';
+import { apTotals } from '../services/ap-service';
 import { effectiveBmr, effectiveMaxPace, paceIndex, PACES, roundMovement } from '../services/movement-service';
 
 const feet = (value: number) => `${Math.round(value * 10) / 10}'`;
@@ -34,6 +35,8 @@ const ActorRoundMovement: FC<{ actorRound: ActorRound }> = ({ actorRound }) => {
   const max = effectiveMaxPace(actorRound, actorRounds);
   const round = roundMovement(roundActions ?? [], actorRound.actorId, actorRound.round);
   const roundPace = round.normalPace;
+  const ap = apTotals(actorRound);
+  const freePace = round.freeReached;
   const limit = bmr * PACES[paceIndex(max.pace)].perRound;
   const footwork = getSkillBonus('footwork', actorRound);
   const accumulator = actorRound.fatigue?.accumulator ?? 0;
@@ -77,12 +80,24 @@ const ActorRoundMovement: FC<{ actorRound: ActorRound }> = ({ actorRound }) => {
 
       <SectionLabel>{t('movement-this-round')}</SectionLabel>
       <ChipRow>
+        <StatPill
+          label={t('action-points-short')}
+          hint={t('ap-spent-of-capacity', ap)}
+          value={`${ap.spent}/${ap.capacity}`}
+        />
         <StatPill label={t('movement-ap')} hint={t('movement-ap')} value={round.normalAp} />
         <StatPill
           label={t('movement-round-pace')}
           hint={t('movement-round-pace')}
           value={roundPace ? t(roundPace) : '—'}
         />
+        {freePace && (
+          <StatPill
+            label={t('pace-penalty')}
+            hint={t('movement-pace-penalty-help')}
+            value={`${t(freePace)} (${formatBonus(PACES[paceIndex(freePace)].penalty ?? 0)})`}
+          />
+        )}
         <StatPill label={t('distance')} hint={t('movement-distance-moved')} value={feet(round.moved)} />
         <StatPill
           label={t('movement-left')}

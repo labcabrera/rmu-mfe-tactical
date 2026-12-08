@@ -25,12 +25,13 @@ import { ActionMovement, MOVEMENT_LIGHT_OPTIONS } from '../../../api/action.dto'
 import { ActorRound } from '../../../api/actor-rounds.dto';
 import OptionTiles from '../attack/modifiers/pickers/OptionTiles';
 import { rememberLight } from '../maneuver/maneuver-form';
+import { backwardsChange } from './movement-rules';
 
 const MOVEMENT_SKILLS = ['running', 'swimming', 'climbing', 'flying'];
 
 type Modifiers = ActionMovement['modifiers'];
 
-/** The limits of the actor, the skill, the feat a grappled actor needs and whether the movement needs a maneuver. */
+/** The limits of the actor, the skill, the feat a grappled actor needs, whether the movement needs a maneuver and goes backwards. */
 export const MovementSetup: FC<{
   actorRound: ActorRound;
   modifiers: Modifiers;
@@ -103,15 +104,26 @@ export const MovementSetup: FC<{
           </Stack>
         </Alert>
       )}
-      <FormControlLabel
-        control={
-          <Switch
-            checked={modifiers.requiredManeuver}
-            onChange={(e) => onChange({ requiredManeuver: e.target.checked })}
-          />
-        }
-        label={t('required-maneuver')}
-      />
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 3 }}>
+        <FormControlLabel
+          control={
+            <Switch
+              checked={modifiers.requiredManeuver}
+              onChange={(e) => onChange({ requiredManeuver: e.target.checked })}
+            />
+          }
+          label={t('required-maneuver')}
+        />
+        <FormControlLabel
+          control={
+            <Switch
+              checked={!!modifiers.backwards}
+              onChange={(e) => onChange(backwardsChange(modifiers.pace, e.target.checked))}
+            />
+          }
+          label={t('movement-backwards')}
+        />
+      </Box>
     </Stack>
   );
 };

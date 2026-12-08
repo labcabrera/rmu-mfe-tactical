@@ -17,7 +17,7 @@ import ActionFlow from '../ActionFlow';
 import { MovementResult } from '../ActionResults';
 import { rememberedLight } from '../maneuver/maneuver-form';
 import { useSkillDifficultyGuide } from '../useSkillDifficultyGuide';
-import { FreePace, NormalPace } from './MovementPace';
+import { FreePace, NormalPace, RoundMovementSummary } from './MovementPace';
 import { MovementManeuverDetails, MovementSetup } from './MovementSections';
 import { initialMovementForm, movementPlan, movementSetupReady } from './movement-rules';
 
@@ -116,6 +116,7 @@ const MovementFlow: FC<{
             onChange={setModifiers}
           />
           <SectionLabel>{t('pace')}</SectionLabel>
+          <RoundMovementSummary plan={plan} actorRound={actorRound} />
           {modifiers.requiredManeuver && (
             <Alert severity="info" variant="outlined">
               {t('movement-distance-roll-note')}
@@ -124,7 +125,7 @@ const MovementFlow: FC<{
           {plan.freeMovement ? (
             <FreePace plan={plan} modifiers={modifiers} scale={scale} onChange={setModifiers} />
           ) : (
-            <NormalPace plan={plan} modifiers={modifiers} scale={scale} onChange={setModifiers} />
+            <NormalPace plan={plan} scale={scale} onChange={setModifiers} />
           )}
           {modifiers.requiredManeuver && (
             <MovementManeuverDetails
