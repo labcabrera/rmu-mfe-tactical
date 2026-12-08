@@ -125,7 +125,7 @@ const MovementFlow: FC<{
           {plan.freeMovement ? (
             <FreePace plan={plan} modifiers={modifiers} scale={scale} onChange={setModifiers} />
           ) : (
-            <NormalPace plan={plan} modifiers={modifiers} scale={scale} onChange={setModifiers} />
+            <NormalPace plan={plan} scale={scale} onChange={setModifiers} />
           )}
           {modifiers.requiredManeuver && (
             <MovementManeuverDetails

@@ -6,14 +6,7 @@ import { ActionMovement, MOVEMENT_TABLE } from '../../../api/action.dto';
 import { ActorRound } from '../../../api/actor-rounds.dto';
 import { apTotals } from '../../../services/ap-service';
 import { NORMAL_PACES } from '../../../services/movement-service';
-import {
-  backwardsChange,
-  freePaceOption,
-  MovementPlan,
-  normalPaceCaption,
-  oneDecimal,
-  PaceCaption,
-} from './movement-rules';
+import { freePaceOption, MovementPlan, normalPaceCaption, oneDecimal, PaceCaption } from './movement-rules';
 
 /** Keeps the height of the caption of a pace without a penalty. */
 const NBSP = ' ';
@@ -108,8 +101,8 @@ const PaceOption: FC<{
   );
 };
 
-/** What changes the BMR or stops the movement, and the switch to go backwards. */
-const PaceNotes: FC<Pick<PaceProps, 'plan' | 'modifiers' | 'onChange'>> = ({ plan, modifiers, onChange }) => {
+/** What changes the BMR or stops the movement. */
+const PaceNotes: FC<Pick<PaceProps, 'plan'>> = ({ plan }) => {
   const { t } = useTranslation();
   return (
     <>
@@ -126,15 +119,6 @@ const PaceNotes: FC<Pick<PaceProps, 'plan' | 'modifiers' | 'onChange'>> = ({ pla
           ))}
         </ChipRow>
       )}
-      <FormControlLabel
-        control={
-          <Switch
-            checked={plan.backwards}
-            onChange={(e) => onChange(backwardsChange(modifiers.pace, e.target.checked))}
-          />
-        }
-        label={t('movement-backwards')}
-      />
       {plan.prone && (
         <Alert severity="info" variant="outlined">
           {t('movement-prone-note')}
@@ -155,12 +139,12 @@ const PaceNotes: FC<Pick<PaceProps, 'plan' | 'modifiers' | 'onChange'>> = ({ pla
 };
 
 /** A normal movement: what it comes to, the paces it can choose, and the dash. */
-export const NormalPace: FC<PaceProps> = ({ plan, modifiers, scale, onChange }) => {
+export const NormalPace: FC<Omit<PaceProps, 'modifiers'>> = ({ plan, scale, onChange }) => {
   const { t } = useTranslation();
   const { actionPoints, chosenPace, dashing, dashBlocked, left, normalDistance } = plan;
   return (
     <Stack spacing={1.5}>
-      <PaceNotes plan={plan} modifiers={modifiers} onChange={onChange} />
+      <PaceNotes plan={plan} />
       <ChipRow>
         <Chip size="small" variant="outlined" label={`${t('movement-ap')}: ${actionPoints}`} />
         <Chip
@@ -228,7 +212,7 @@ export const FreePace: FC<PaceProps> = ({ plan, modifiers, scale, onChange }) =>
   const { t } = useTranslation();
   return (
     <Stack spacing={0.75} role="radiogroup" aria-label={t('pace')}>
-      <PaceNotes plan={plan} modifiers={modifiers} onChange={onChange} />
+      <PaceNotes plan={plan} />
       {MOVEMENT_TABLE.map((row, index) => {
         const { disabled, caption } = freePaceOption(plan, row, index);
         return (
