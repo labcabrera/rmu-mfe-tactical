@@ -5,7 +5,6 @@ import { Alert, Box, Button, Stack, Tooltip, Typography } from '@mui/material';
 import {
   combatActionInfo,
   EntityAvatar,
-  formatBonus,
   parryPositionalReduction,
   NumberPadField,
   RuleHint,
@@ -149,6 +148,14 @@ const ParryStep: FC<{
       : undefined;
   };
   const maneuverRequired = (parry: ActionParry) => !!parry.parryManeuver?.required && !parry.carriedOver;
+  /** The weapon the actor parries with, by its name; an attack without an item by its own. */
+  const parryWeapon = (parry: ActionParry) => {
+    const actor = actorRounds?.find((a) => a.actorId === parry.actorId);
+    const attackName = parry.breakdown?.attackName ?? '';
+    const itemId = actor?.attacks.find((attack) => attack.attackName === attackName)?.itemId;
+    const item = itemId ? actor?.items?.find((each) => each.itemId === itemId) : undefined;
+    return item ? t(item.name, { defaultValue: item.name }) : attackLabel(attackName, t);
+  };
   const setManeuverInput = (index: number, value: ManeuverRollInput) =>
     setFormData((prev) => ({
       ...prev,
@@ -264,16 +271,14 @@ const ParryStep: FC<{
                       reference="§9.6"
                     >
                       <Typography variant="caption" color="text.secondary" component="div">
-                        {t('parry-maneuver-required', {
-                          foes: parry.parryManeuver!.foes,
-                          skill: formatBonus(parry.maneuverSkill ?? 0),
-                        })}
+                        {t('parry-maneuver-required', { foes: parry.parryManeuver!.foes })}
                       </Typography>
                     </RuleHint>
                     <ManeuverRollFields
                       label={t('parry-maneuver')}
                       input={parry.maneuverInput ?? emptyManeuverInput()}
                       onChange={(value) => setManeuverInput(index, value)}
+                      skillLabel={`${t('combat-training')} (${parryWeapon(parry)})`}
                       skill={parry.maneuverSkill ?? 0}
                       penalty={maneuverPenaltyOf(actorRounds?.find((a) => a.actorId === parry.actorId))}
                       actor={actorRounds?.find((a) => a.actorId === parry.actorId)}
