@@ -1,3 +1,13 @@
+# [0.11.0](https://github.com/labcabrera/rmu-mfe-tactical/compare/0.10.0...0.11.0) (2026-12-08)
+
+
+### Features
+
+* action points used and pace already reached in the movement ([74b49fc](https://github.com/labcabrera/rmu-mfe-tactical/commit/74b49fc030b99e029b1f253991ad140784e23888))
+* backwards switch next to the required maneuver ([aeacbdc](https://github.com/labcabrera/rmu-mfe-tactical/commit/aeacbdc5d63d1d3fa0bd55b3251b2ef6d20d60a1))
+* drop the free movement and initiative order alerts ([1843fdf](https://github.com/labcabrera/rmu-mfe-tactical/commit/1843fdf41e1efd20354a30eceb54c466f64437a7))
+* modifiers, needed roll and outcome in the parry maneuver ([1a539a8](https://github.com/labcabrera/rmu-mfe-tactical/commit/1a539a8b36db0491907ade696e336d04f3b3107f))
+
 # [0.10.0](https://github.com/labcabrera/rmu-mfe-tactical/compare/0.9.0...0.10.0) (2026-12-07)
 
 
