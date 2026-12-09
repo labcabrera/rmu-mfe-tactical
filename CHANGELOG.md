@@ -1,3 +1,11 @@
+# [0.12.0](https://github.com/labcabrera/rmu-mfe-tactical/compare/0.11.0...0.12.0) (2026-12-09)
+
+
+### Features
+
+* attack modifiers ordered by use, with dials for the positions ([20f2ed6](https://github.com/labcabrera/rmu-mfe-tactical/commit/20f2ed68dd0c95e013603efc617171d819e7d1f1))
+* warning in the called shot when the armor of the target differs by location ([5d9114e](https://github.com/labcabrera/rmu-mfe-tactical/commit/5d9114e9589ae412ddb8da3f3b38e39cb6b9ed05))
+
 # [0.11.0](https://github.com/labcabrera/rmu-mfe-tactical/compare/0.10.0...0.11.0) (2026-12-08)
 
 
