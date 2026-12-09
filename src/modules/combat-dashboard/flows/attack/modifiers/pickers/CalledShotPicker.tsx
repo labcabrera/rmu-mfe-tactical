@@ -1,12 +1,11 @@
 import { FC, KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { alpha, Box, Stack, Typography, useTheme } from '@mui/material';
+import { Alert, alpha, Box, Stack, Typography, useTheme } from '@mui/material';
 import { NumberPadField } from '@labcabrera-rmu/rmu-react-shared-lib';
+import { Location as Zone, LocationArmor } from '../../location-armor';
 
 /** ARIA role of each clickable zone. */
 const RADIO = 'radio';
-
-type Zone = 'head' | 'chest' | 'abdomen' | 'arms' | 'legs';
 
 // Shapes of a simple front silhouette (viewBox 140 x 220). Arms and legs are two shapes each, one zone.
 const SHAPES: { zone: Zone; shape: 'circle' | 'rect'; props: Record<string, number> }[] = [
@@ -19,23 +18,42 @@ const SHAPES: { zone: Zone; shape: 'circle' | 'rect'; props: Record<string, numb
   { zone: 'legs', shape: 'rect', props: { x: 72, y: 142, width: 22, height: 74, rx: 10 } },
 ];
 
+/** Where the AT of each zone is written. */
+const AT_POSITIONS: { zone: Zone; x: number; y: number }[] = [
+  { zone: 'head', x: 70, y: 26 },
+  { zone: 'chest', x: 70, y: 73 },
+  { zone: 'abdomen', x: 70, y: 119 },
+  { zone: 'arms', x: 29, y: 96 },
+  { zone: 'arms', x: 111, y: 96 },
+  { zone: 'legs', x: 57, y: 179 },
+  { zone: 'legs', x: 83, y: 179 },
+];
+
 /**
  * Called shot as a silhouette: click (or focus and press Enter or Space) the part to aim at, and the chosen part again
  * to clear it. The penalty of the called shot can be changed once a part is chosen.
+ * Against a target with a different armor by location, each part shows its AT, with the lowest ones in amber.
  */
 const CalledShotPicker: FC<{
   value: string;
   penalty: number | null | undefined;
+  armor: LocationArmor | null;
   onChange: (zone: string) => void;
   onPenalty: (penalty: number | null) => void;
-}> = ({ value, penalty, onChange, onPenalty }) => {
+}> = ({ value, penalty, armor, onChange, onPenalty }) => {
   const { t } = useTranslation();
   const theme = useTheme();
 
   // Choosing the zone already chosen clears the called shot.
   const choose = (zone: Zone) => onChange(value === zone ? 'none' : zone);
-  const fill = (zone: Zone) =>
-    value === zone ? theme.palette.primary.main : alpha(theme.palette.text.secondary, 0.22);
+  const fill = (zone: Zone) => {
+    if (value === zone) return theme.palette.primary.main;
+    return armor?.lowest.includes(zone)
+      ? alpha(theme.palette.warning.main, 0.4)
+      : alpha(theme.palette.text.secondary, 0.22);
+  };
+  const nameOf = (zone: Zone) =>
+    armor?.types[zone] === undefined ? t(zone) : `${t(zone)}, ${t('at-short')} ${armor.types[zone]}`;
   const onKeyDown = (zone: Zone) => (event: KeyboardEvent<SVGElement>) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
@@ -69,18 +87,43 @@ const CalledShotPicker: FC<{
                 ? {
                     role: RADIO,
                     'aria-checked': value === zone,
-                    'aria-label': t(zone),
+                    'aria-label': nameOf(zone),
                     tabIndex: 0,
                     onKeyDown: onKeyDown(zone),
                   }
                 : { 'aria-hidden': true })}
             >
-              <title>{t(zone)}</title>
+              <title>{nameOf(zone)}</title>
             </Shape>
           );
         })}
+        {armor &&
+          AT_POSITIONS.map(({ zone, x, y }) => (
+            <text
+              key={`${zone}-${x}`}
+              x={x}
+              y={y}
+              aria-hidden
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={15}
+              fontWeight={700}
+              fill={value === zone ? theme.palette.primary.contrastText : theme.palette.text.primary}
+              pointerEvents="none"
+            >
+              {armor.types[zone]}
+            </text>
+          ))}
       </Box>
-      <Stack spacing={1} sx={{ flex: 1, minWidth: 0, maxWidth: 280 }}>
+      <Stack spacing={1} sx={{ flex: 1, minWidth: 0, maxWidth: armor ? 420 : 280 }}>
+        {armor && (
+          <Alert severity="warning">
+            {t('called-shot-armor-alert', {
+              zones: armor.lowest.map((zone) => t(zone)).join(', '),
+              at: armor.types[armor.lowest[0]],
+            })}
+          </Alert>
+        )}
         <Typography variant="caption" color="text.secondary">
           {t('called-shot')}
         </Typography>

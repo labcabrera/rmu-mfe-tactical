@@ -22,6 +22,7 @@ import { useNotifyWarnings } from '../../../../hooks/useActionWarnings';
 import { criticalCode } from '../../../../services/action-service';
 import { actorOpenEnded } from '../../../../services/combat-talents-service';
 import BreakdownColumns from '../BreakdownColumns';
+import { locationArmorType } from '../location-armor';
 import { AttackResultSummary } from './AttackResolutionGuide';
 import ResolveAttackFormCriticals from './ResolveAttackFormCriticals';
 import ResolveAttackFormFumble from './ResolveAttackFormFumble';
@@ -35,16 +36,6 @@ import { CriticalRemovedAlert, SeverityShiftChip, severityChanged, useDamageText
  */
 const needsLocationRoll = (attack: ActionAttack, target: ActorRound | undefined): boolean =>
   !!target && target.defense?.at === null && (!attack.modifiers.calledShot || attack.modifiers.calledShot === 'none');
-
-/** AT of a target with armor by location at a location of Table 9-5 (head, chest, abdomen, arms, legs). */
-const locationArmorType = (target: ActorRound | undefined, location: string | null | undefined) => {
-  if (!target || !location) return undefined;
-  const defense = target.defense;
-  if (location === 'head') return defense.headAt;
-  if (location === 'arms') return defense.armsAt;
-  if (location === 'legs') return defense.legsAt;
-  return defense.bodyAt;
-};
 
 const ResolveAttackFormRoll: FC<{
   formData: AttackDeclaration;
@@ -75,7 +66,7 @@ const ResolveAttackFormRoll: FC<{
   // The attack is a high open-ended d100, and its first die decides the fumble (spec 056).
   const locationRollNeeded = needsLocationRoll(attack, target);
   const locationFixed = attack.calculated.locationRoll !== undefined && attack.calculated.locationRoll !== null;
-  const locationAt = locationArmorType(target, attack.calculated.location);
+  const locationAt = locationArmorType(target?.defense, attack.calculated.location);
   const onRollChange = (roll: RollValue) => {
     // Nothing changed since the last stored roll.
     if (roll.total === attack.roll?.roll && roll.unmodified === attack.roll?.unmodified) return;

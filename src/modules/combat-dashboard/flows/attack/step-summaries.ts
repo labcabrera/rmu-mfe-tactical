@@ -3,15 +3,21 @@ import { TFunction } from 'i18next';
 import { Action, ActionAttack } from '../../../api/action.dto';
 import { ActorRound } from '../../../api/actor-rounds.dto';
 import { criticalCode } from '../../../services/action-service';
-import { AttackKind, declaredValue, fieldsFor, isDeclared, ModifierField } from './modifiers/attack-modifier-fields';
+import {
+  AttackKind,
+  declaredText,
+  declaredValue,
+  fieldsFor,
+  isDeclared,
+  ModifierField,
+} from './modifiers/attack-modifier-fields';
 
 /** At most this many modifiers are named in the summary; the rest are counted (workspace spec 085, 1.5). */
 const SHOWN_MODIFIERS = 3;
 
 const modifierText = (field: ModifierField, attack: ActionAttack, kind: AttackKind, t: TFunction) => {
   const value = declaredValue(field, attack.modifiers, kind);
-  const label =
-    field.kind === 'choice' ? `${t(field.label)}: ${t(String(attack.modifiers[field.name]))}` : t(field.label);
+  const label = declaredText(field, attack.modifiers, t);
   return value === null ? label : `${label} ${formatBonus(value)}`;
 };
 

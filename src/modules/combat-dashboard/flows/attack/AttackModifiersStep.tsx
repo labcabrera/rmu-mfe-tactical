@@ -8,7 +8,6 @@ import { useCombatGame, useCombatRound } from '../../../combat/combat-context';
 import { chargeFor } from '../../../services/movement-service';
 import UnresolvedMovementNotice from '../../../shared/movement/UnresolvedMovementNotice';
 import AttackModifiersForm from './modifiers/AttackModifiersForm';
-import SpecialManeuverFields from './modifiers/SpecialManeuverFields';
 import StyleCriticalOptionPicker from './modifiers/StyleCriticalOptionPicker';
 import { AttackKind } from './useAttackDeclaration';
 
@@ -78,31 +77,19 @@ const AttackModifiersStep: FC<{
         </Alert>
       )}
       {unprepared && <UnresolvedMovementNotice action={action} />}
-      {freePace && unprepared && (
-        <Alert severity="info" variant="outlined">
-          {t('free-movement-attack-pace', { pace: t(freePace) })}
-        </Alert>
-      )}
       <AttackModifiersForm
         formData={formData}
         setFormData={setFormData}
         index={formData.attacks.findIndex((a) => a.attackName === attacksShown[shownTab].attackName)}
         kind={kind}
+        attacker={actorRound}
         target={target}
-        attackerTraits={actorRound.traits?.map((trait) => trait.traitId)}
-        fieldHelp={chargeHelp ? { chargeSpeed: chargeHelp } : undefined}
-        specialExtra={
-          unprepared && !action.strayShot ? (
-            <SpecialManeuverFields
-              formData={formData}
-              setFormData={setFormData}
-              index={formData.attacks.findIndex((a) => a.attackName === attacksShown[shownTab].attackName)}
-              kind={kind}
-              spell={action.actionType === 'cast_spell'}
-              sourceActorId={action.actorId}
-            />
-          ) : undefined
-        }
+        fieldHelp={{
+          pace: freePace && unprepared ? t('free-movement-attack-pace', { pace: t(freePace) }) : undefined,
+          chargeSpeed: chargeHelp,
+        }}
+        special={unprepared && !action.strayShot}
+        spell={action.actionType === 'cast_spell'}
       />
       {unprepared && (
         <StyleCriticalOptionPicker

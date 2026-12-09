@@ -359,7 +359,7 @@ type ActorRoundFatigue = {
   exerted?: boolean;
 };
 
-type ActorRoundDefense = {
+export type ActorRoundDefense = {
   bd: number;
   /** AT of the whole body; null for armor by location (workspace spec 077): the location of the critical decides it. */
   at: number | null | undefined;

@@ -12,11 +12,13 @@ const AMOUNTS = ['none', 'partial', 'half', 'full'] as const;
  * full) and what covers it (soft or hard). Each option shows the value it gives with the other choice; the API keeps
  * one key, `none` or `<material>_<amount>`.
  */
-const CoverPicker: FC<{ options: ModifierOption[]; value: string; onChange: (key: string) => void }> = ({
-  options,
-  value,
-  onChange,
-}) => {
+const CoverPicker: FC<{
+  options: ModifierOption[];
+  value: string;
+  onChange: (key: string) => void;
+  /** It is under a title that already says "cover". */
+  titled?: boolean;
+}> = ({ options, value, onChange, titled = false }) => {
   const { t } = useTranslation();
   const [materialPart, amountPart] = value === 'none' ? ['soft', 'none'] : value.split('_');
   const material = MATERIALS.includes(materialPart as (typeof MATERIALS)[number]) ? materialPart : 'soft';
@@ -27,10 +29,10 @@ const CoverPicker: FC<{ options: ModifierOption[]; value: string; onChange: (key
   return (
     <Stack spacing={1} role="group" aria-label={t('cover')}>
       <OptionGroup
-        label={t('cover')}
+        label={titled ? undefined : t('cover')}
         options={AMOUNTS.map((a) => ({
           key: a,
-          label: a === 'none' ? t('none') : t(`cover-${a}`),
+          label: t(`cover-${a}`),
           value: valueOf(keyOf(material, a)),
         }))}
         value={amount}
