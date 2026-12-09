@@ -1,7 +1,7 @@
 import { FC, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from 'react-oidc-context';
-import { Button, Stack, Typography } from '@mui/material';
+import { Alert, Button, Stack, Typography } from '@mui/material';
 import {
   formatBonus,
   NumberPadField,
@@ -12,7 +12,7 @@ import {
   RollField,
 } from '@labcabrera-rmu/rmu-react-shared-lib';
 import { fetchActorRound } from '../../api/actor-rounds';
-import { ActorRound } from '../../api/actor-rounds.dto';
+import { ActorRound, ActorRoundAlert } from '../../api/actor-rounds.dto';
 import { rollActorResistance } from '../../api/psychology';
 import { ResistanceRollResult } from '../../api/psychology.dto';
 import { useCombatActions } from '../../combat/combat-context';
@@ -20,14 +20,17 @@ import { useBusyAction } from '../../hooks/useBusyAction';
 import { actorOpenEnded } from '../../services/combat-talents-service';
 import { resistanceBonus } from '../psychology/ResistanceRollDialog';
 
+export const PAIN_INTOLERANT_ALERT = 'pain-intolerant';
+
 /**
- * Physical RR of an actor dying in frenzy (workspace spec 040, decision 14), asked by its upkeep alert: the open-ended
- * roll and the physical RR bonus (from the sheet, or typed for an NPC), at attack level 0. The API kills the actor when
- * it fails and resolves the alert either way.
+ * Physical RR asked by an alert: the open-ended roll and the physical RR bonus (from the sheet, or typed for an NPC).
+ * The API sets the attack level, applies the outcome and closes the alert. Of an actor dying in frenzy (workspace spec
+ * 040, decision 14), which dies when it fails; and of a Pain Intolerant actor hit by an attack (workspace spec 119),
+ * which falls unconscious.
  */
-const FrenzyDyingRrDialog: FC<{ actorRound: ActorRound; alertId: string; open: boolean; onClose: () => void }> = ({
+const PhysicalRrDialog: FC<{ actorRound: ActorRound; alert: ActorRoundAlert; open: boolean; onClose: () => void }> = ({
   actorRound,
-  alertId,
+  alert,
   open,
   onClose,
 }) => {
@@ -39,6 +42,8 @@ const FrenzyDyingRrDialog: FC<{ actorRound: ActorRound; alertId: string; open: b
   const [bonus, setBonus] = useState<number | null>(null);
   const { busy, run } = useBusyAction();
   const [result, setResult] = useState<ResistanceRollResult | null>(null);
+  const pain = alert.type === PAIN_INTOLERANT_ALERT;
+  const valueOf = (key: string) => alert.modifiers?.find((modifier) => modifier.key === key)?.value ?? 0;
 
   useEffect(() => {
     if (!open) return;
@@ -58,8 +63,8 @@ const FrenzyDyingRrDialog: FC<{ actorRound: ActorRound; alertId: string; open: b
           kind: 'physical',
           attackLevel: 0,
           roll,
-          reason: 'frenzy-dying',
-          alertId,
+          ...(pain ? {} : { reason: 'frenzy-dying' as const }),
+          alertId: alert.id,
           ...(bonus !== null ? { bonus } : {}),
         },
         auth
@@ -70,11 +75,16 @@ const FrenzyDyingRrDialog: FC<{ actorRound: ActorRound; alertId: string; open: b
     );
   };
 
+  const outcome = ({ resisted, failure }: ResistanceRollResult) => {
+    if (!pain) return t(resisted ? 'frenzy-dying-survives' : 'frenzy-dying-dies');
+    return resisted ? t('pain-intolerant-resists') : t('pain-intolerant-falls', { count: Math.ceil(failure / 10) });
+  };
+
   return (
     <RmuDialog
       open={open}
       onDismiss={onClose}
-      title={t('frenzy-dying-rr')}
+      title={t(pain ? 'alert-pain-intolerant' : 'frenzy-dying-rr')}
       subtitle={actorRound.actorName}
       maxWidth="sm"
       buttons={
@@ -102,11 +112,16 @@ const FrenzyDyingRrDialog: FC<{ actorRound: ActorRound; alertId: string; open: b
               ? t('rr-resisted', { total: result.total, required: result.required })
               : t('rr-failed', { total: result.total, required: result.required, failure: result.failure })
           }
-          lines={[t(result.resisted ? 'frenzy-dying-survives' : 'frenzy-dying-dies')]}
+          lines={[outcome(result)]}
           breakdown={<RollBreakdown context="physical-rr" modifiers={result.breakdown} total={result.total} />}
         />
       ) : (
         <Stack spacing={2}>
+          {pain && (
+            <Alert severity="warning" variant="outlined">
+              {t('alert-pain-intolerant-text', { damage: valueOf('damage'), level: valueOf('level') })}
+            </Alert>
+          )}
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <RollField
               spec={OPEN_D100}
@@ -138,4 +153,4 @@ const FrenzyDyingRrDialog: FC<{ actorRound: ActorRound; alertId: string; open: b
   );
 };
 
-export default FrenzyDyingRrDialog;
+export default PhysicalRrDialog;

@@ -13,10 +13,13 @@ import HeartBrokenIcon from '@mui/icons-material/HeartBroken';
 import KeyboardDoubleArrowLeftIcon from '@mui/icons-material/KeyboardDoubleArrowLeft';
 import LocalFireDepartmentIcon from '@mui/icons-material/LocalFireDepartment';
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone';
+import PanToolIcon from '@mui/icons-material/PanTool';
 import PersonOffIcon from '@mui/icons-material/PersonOff';
 import PersonOutlineIcon from '@mui/icons-material/PersonOutlined';
 import PsychologyIcon from '@mui/icons-material/Psychology';
+import SelfImprovementIcon from '@mui/icons-material/SelfImprovement';
 import SentimentVeryDissatisfiedIcon from '@mui/icons-material/SentimentVeryDissatisfied';
+import SickIcon from '@mui/icons-material/Sick';
 import TrendingDownIcon from '@mui/icons-material/TrendingDown';
 import WhatshotIcon from '@mui/icons-material/Whatshot';
 import { formatBonus, KeyValueRow } from '@labcabrera-rmu/rmu-react-shared-lib';
@@ -51,6 +54,10 @@ const ALERT_ICONS: Record<string, typeof BoltIcon> = {
   'knocked-back': KeyboardDoubleArrowLeftIcon,
   'stray-shot': CallMissedOutgoingIcon,
   'breath-check': AirIcon,
+  // Workspace spec 119
+  'iron-grip': PanToolIcon,
+  'passive-check': SelfImprovementIcon,
+  'pain-intolerant': SickIcon,
 };
 
 export const alertIcon = (type: string) => ALERT_ICONS[type] ?? NotificationsNoneIcon;
@@ -125,6 +132,7 @@ const VALUE_LABELS: Record<string, string> = {
   frightLevel: 'fright-level',
   afraid: 'alert-log-afraid',
   resisted: 'alert-log-resisted',
+  rounds: 'alert-log-unconscious-rounds',
 };
 
 /** What raised the alert, shown in the detail: the technical modifiers (identifiers, flags) are left out. */
@@ -140,6 +148,7 @@ const MODIFIER_LABELS: Record<string, string> = {
   criticalSeverity: 'critical-severity',
   attackName: 'attack-name',
   bleeding: 'bleeding',
+  damage: 'damage',
 };
 
 const valueText = (key: string, value: number | string | boolean, t: TFunction): string | number => {

@@ -19,11 +19,12 @@ import CriticalAlertDialog from './CriticalAlertDialog';
 import DeathThresholdAlertDialog, { DEATH_THRESHOLD_ALERT } from './DeathThresholdAlertDialog';
 import EnduranceForm, { emptyEnduranceForm, EnduranceFormValue, enduranceModifiers } from './EnduranceForm';
 import FearEaseAlertDialog, { FEAR_EASE_ALERT } from './FearEaseAlertDialog';
-import FrenzyDyingRrDialog from './FrenzyDyingRrDialog';
 import KnockedBackAlertDialog, { KNOCKED_BACK_ALERT } from './KnockedBackAlertDialog';
 import LimbLossAlertDialog, { LIMB_LOSS_ALERT } from './LimbLossAlertDialog';
 import MentalFocusAlertDialog, { MENTAL_FOCUS_ALERT } from './MentalFocusAlertDialog';
+import PhysicalRrDialog, { PAIN_INTOLERANT_ALERT } from './PhysicalRrDialog';
 import StrayShotAlertDialog, { STRAY_SHOT_ALERT } from './StrayShotAlertDialog';
+import TalentCheckAlertDialog, { TALENT_CHECK_ALERTS } from './TalentCheckAlertDialog';
 
 /**
  * Alerts of workspace spec 068 the game master reads and dismisses: the API keeps them until the round ends. A
@@ -198,8 +199,20 @@ const ActorAlertDialog: FC<{
   if (currentAlert?.type === STRAY_SHOT_ALERT) {
     return <StrayShotAlertDialog actorRound={actorRound} alert={currentAlert} open={open} onClose={onClose} />;
   }
-  if (currentAlert?.type === 'frenzy-dying') {
-    return <FrenzyDyingRrDialog actorRound={actorRound} alertId={alertId} open={open} onClose={onClose} />;
+  // Workspace spec 119: Iron Grip and Passive
+  if (currentAlert && TALENT_CHECK_ALERTS.includes(currentAlert.type)) {
+    return (
+      <TalentCheckAlertDialog
+        key={alertId}
+        actorRound={actorRound}
+        alert={currentAlert}
+        open={open}
+        onClose={onClose}
+      />
+    );
+  }
+  if (currentAlert?.type === 'frenzy-dying' || currentAlert?.type === PAIN_INTOLERANT_ALERT) {
+    return <PhysicalRrDialog actorRound={actorRound} alert={currentAlert} open={open} onClose={onClose} />;
   }
   if (currentAlert?.type === 'fear-check-suggested') {
     // Workspace spec 100: the whole side (`factionIds`), or the faction of older alerts

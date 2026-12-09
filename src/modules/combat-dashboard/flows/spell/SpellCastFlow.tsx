@@ -27,7 +27,7 @@ import { ActorRound } from '../../../api/actor-rounds.dto';
 import { useCombatGame, useCombatRound, useCombatActions } from '../../../combat/combat-context';
 import { useBusyAction } from '../../../hooks/useBusyAction';
 import { isActionClosed } from '../../../services/ap-service';
-import { actorOpenEnded } from '../../../services/combat-talents-service';
+import { actorOpenEnded, POWER_BURN, traitTier } from '../../../services/combat-talents-service';
 import UnresolvedMovementNotice from '../../../shared/movement/UnresolvedMovementNotice';
 import { actorCharacter } from '../../dialogs/SpellDeclareDialog';
 import ActionFlow from '../ActionFlow';
@@ -231,6 +231,11 @@ const SpellCastFlow: FC<{
             <Typography variant="caption" color="text.secondary">
               {t('spell-power-recycling-proposal', { base: basePower, recycled, count: suggestedPower })}
             </Typography>
+          )}
+          {traitTier(actorRound, POWER_BURN) > 0 && (powerPoints ?? suggestedPower) > 0 && (
+            <Alert severity="warning" variant="outlined" sx={{ mt: 1 }}>
+              {t('spell-power-burn', { hits: powerPoints ?? suggestedPower })}
+            </Alert>
           )}
         </Box>
       )}

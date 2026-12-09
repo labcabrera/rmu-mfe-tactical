@@ -12,6 +12,7 @@ import {
 } from '@labcabrera-rmu/rmu-react-shared-lib';
 import { ActorRound, ActorRoundAlert, ActorRoundItem, BreakageCheckDto } from '../../api/actor-rounds.dto';
 import { isDevelopment } from '../../services/action-service';
+import { GEAR_BREAKER, GEAR_BREAKER_PENALTY, traitTier } from '../../services/combat-talents-service';
 
 export type BreakageFormValue = {
   itemId: string | null;
@@ -52,7 +53,8 @@ export const emptyBreakageForm = (
 const breakageModifiers = (
   item: ActorRoundItem | undefined,
   alert: ActorRoundAlert | undefined,
-  value: BreakageFormValue
+  value: BreakageFormValue,
+  gearBreaker: boolean
 ): RollModifier[] => {
   const quality = (item?.modifiers || [])
     .filter((m) => m.type !== 'breakage' && (m.appliesTo === 'all' || m.appliesTo === 'breakage'))
@@ -63,6 +65,9 @@ const breakageModifiers = (
     { key: 'breakage-modifier-quality', value: quality, rule: 'Table 6-1' },
     { key: 'breakage-modifier-item-damage', value: item?.condition?.breakagePenalty ?? 0, rule: '§6.1' },
     { key: 'breakage-modifier-origin', value: alertModifier(alert, 'penalty')?.value ?? 0, rule: 'Table 6-1' },
+    // Workspace spec 119: Gear Breaker of the owner, and Shield Bane of the attacker on a shield
+    { key: GEAR_BREAKER, value: gearBreaker ? GEAR_BREAKER_PENALTY : 0 },
+    { key: 'shield-bane', value: item?.kind === 'shield' ? (alertModifier(alert, 'shieldBane')?.value ?? 0) : 0 },
     { key: 'breakage-modifier-gm', value: value.gmModifier ?? 0 },
   ].filter((m) => m.key === 'breakage-modifier-strength' || m.value !== 0);
 };
@@ -103,7 +108,7 @@ export default function BreakageForm({
   const item = candidates.find((each) => each.itemId === value.itemId);
   const origin = alertModifier(alert, 'origin')?.modifier;
   const location = alertModifier(alert, 'location')?.modifier;
-  const modifiers = breakageModifiers(item, alert, value);
+  const modifiers = breakageModifiers(item, alert, value, traitTier(actorRound, GEAR_BREAKER) > 0);
 
   if (candidates.length === 0) {
     return <EmptyState dense title={t('actor-items-empty')} />;

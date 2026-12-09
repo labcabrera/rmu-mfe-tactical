@@ -473,7 +473,9 @@ type ActionWarningCode =
   | 'limb-unusable'
   | 'fear-balk-pace'
   | 'fear-balk-charge'
-  | 'fear-retreat-pace';
+  | 'fear-retreat-pace'
+  | 'passive-half-ob'
+  | 'passive-parry';
 
 export type ActionWarning = {
   code: ActionWarningCode | string;
@@ -791,6 +793,8 @@ export type Critical = {
   result?: CriticalResult;
   /** Fighting style ability that changed the critical before the roll (spec 032). */
   styleOption?: CriticalStyleOption;
+  /** The talent that added the critical (Reverberative Strength, workspace spec 119). */
+  traitId?: string;
 } & CriticalRerollFields;
 
 type CriticalStyleOption = { abilityId: string; originalType: string; originalSeverity: string };
@@ -834,6 +838,9 @@ type ActionAttackFumbleResult = {
 
 export type ActionAttackModifiers = {
   targetId: string;
+  /** Workspace spec 119: the NPC of the attack is of the race of the other's racial trait. */
+  violentPrejudice?: boolean;
+  theSlain?: boolean;
   bo: number | null;
   calledShot: string | null;
   calledShotPenalty: number | null;
@@ -909,10 +916,16 @@ export type ActionParry = {
 };
 
 /** The OB left on the melee attack an actor parries with, its penalties and, protecting, the protect penalty. */
-type ParryBreakdown = { attackName: string; bo: number; penalty: number; protectPenalty?: number };
+type ParryBreakdown = {
+  attackName: string;
+  bo: number;
+  penalty: number;
+  protectPenalty?: number;
+  passiveMinimum?: number;
+};
 
 /** Why an actor cannot parry or protect against the attack (spec 051). */
-type ParryExclusionReason = 'parry-forbidden' | 'parry-last-action' | 'parry-no-ob';
+type ParryExclusionReason = 'parry-forbidden' | 'parry-last-action' | 'parry-no-ob' | 'parry-violent-prejudice';
 
 export type ParryExclusion = {
   actorId: string;

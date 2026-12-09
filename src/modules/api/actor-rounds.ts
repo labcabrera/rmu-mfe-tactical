@@ -115,15 +115,17 @@ export async function resolveAlert(
   alertId: string,
   auth: AuthContextProps,
   outcome?: AlertOutcome,
-  side?: 'left' | 'right'
+  side?: 'left' | 'right',
+  /** Workspace spec 119: the roll of an Iron Grip maneuver or a Passive check. */
+  check?: { roll: number; bonus: number }
 ): Promise<ActorRound> {
   const url = `${apiTacticalUrl}/actor-rounds/${actorRoundId}/alerts/${alertId}/resolve`;
   return await callApi(auth, url, {
     method: 'POST',
-    ...(outcome
+    ...(outcome || check
       ? {
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ outcome, ...(side ? { side } : {}) } as ResolveAlertDto),
+          body: JSON.stringify({ outcome, ...(side ? { side } : {}), ...check } as ResolveAlertDto),
         }
       : {}),
   });

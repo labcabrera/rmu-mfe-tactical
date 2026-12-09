@@ -247,6 +247,11 @@ const ParryStep: FC<{
                     {consequence(parry)}
                   </Typography>
                 )}
+                {!parry.carriedOver && (parry.parry || 0) < (parry.breakdown?.passiveMinimum ?? 0) && (
+                  <Typography variant="caption" color="warning.main" component="div" sx={{ mt: 0.5 }}>
+                    {t('parry-passive-minimum', { minimum: parry.breakdown!.passiveMinimum })}
+                  </Typography>
+                )}
                 {positionalText(parry) && (
                   <RuleHint
                     title={t('parry-positional')}

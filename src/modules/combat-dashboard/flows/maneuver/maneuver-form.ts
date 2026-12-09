@@ -429,7 +429,12 @@ export const initialForm = (
     similarity: modifiers?.similarity ?? null,
     complementary: modifiers?.complementary ?? [],
     featOfStrength: modifiers?.featOfStrength ?? {},
-    situationalTraits: modifiers?.situationalTraits ?? [],
+    situationalTraits:
+      modifiers?.situationalTraits ??
+      // Composure starts ticked (workspace spec 119); a rolled maneuver keeps what it was rolled with
+      (maneuver?.roll
+        ? []
+        : (listing?.situationalTraits ?? []).filter((option) => option.defaultTicked).map((option) => option.traitId)),
     senseTargetActorId: modifiers?.senseTargetActorId ?? null,
   };
 };

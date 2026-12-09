@@ -7,6 +7,7 @@ import { formatBonus, NumberPadField, OptionGroup, Panel, signed } from '@labcab
 import { ActionAttackModifiers, AttackDeclaration } from '../../../../api/action.dto';
 import { ActorRound } from '../../../../api/actor-rounds.dto';
 import { useActorRoundOption } from '../../../../hooks/useActorRoundOption';
+import { racialTrait, VIOLENT_PREJUDICE, VIOLENT_PREJUDICE_BONUS } from '../../../../services/combat-talents-service';
 import { unevenArmor } from '../location-armor';
 import { AttackModeFields, MeleeCoverFields } from './SpecialManeuverFields';
 import {
@@ -19,6 +20,7 @@ import {
   fieldsFor,
   isDeclared,
   optionText,
+  withRacialTraits,
 } from './attack-modifier-fields';
 import CalledShotPicker from './pickers/CalledShotPicker';
 import CoverPicker from './pickers/CoverPicker';
@@ -28,7 +30,15 @@ import { specialManeuverPreview } from './special-maneuvers';
 type FieldName = keyof ActionAttackModifiers;
 
 const TARGET_FLAGS: FieldName[] = ['stunnedFoe', 'surprisedFoe', 'proneTarget'];
-const ATTACKER_FLAGS: FieldName[] = ['higherGround', 'ambush', 'attackerInMelee', 'proneSource', 'extraJoints'];
+const ATTACKER_FLAGS: FieldName[] = [
+  'higherGround',
+  'ambush',
+  'attackerInMelee',
+  'proneSource',
+  'extraJoints',
+  'violentPrejudice',
+  'theSlain',
+];
 const DEFENSE_FLAGS: FieldName[] = ['disabledDB', 'disabledShield', 'disabledParry', 'restrictedParry'];
 
 /** Inside the Target and Attacker blocks the flags do not repeat whose they are. */
@@ -85,9 +95,13 @@ const AttackModifiersForm: FC<{
   const auto = fromTargetEffects(target);
   const withoutShield = !!target && !target.defense?.shield;
   // A target without a shield has it disabled on its own: nothing to declare or to show
-  const fields = fieldsFor(
-    kind,
-    attacker.traits?.map((trait) => trait.traitId)
+  const fields = withRacialTraits(
+    fieldsFor(
+      kind,
+      attacker.traits?.map((trait) => trait.traitId)
+    ),
+    attacker,
+    target
   ).filter((field) => !(field.name === 'disabledShield' && withoutShield));
 
   const change = (field: ModifierField, value: unknown) => {
@@ -124,6 +138,9 @@ const AttackModifiersForm: FC<{
   const declared = fields.filter((field) => field.name !== 'calledShotPenalty' && isDeclared(field, modifiers));
   // Workspace spec 079, A6-A7: the fixed values of the special maneuvers (the table penalty and the skill come from the API)
   const specialRows = specialManeuverPreview(modifiers, kind);
+  // Workspace spec 119: against a character of the hated race it counts on its own
+  if (kind === 'melee' && racialTrait(attacker, VIOLENT_PREJUDICE, target) === 'applies')
+    specialRows.push({ key: VIOLENT_PREJUDICE, value: VIOLENT_PREJUDICE_BONUS });
   const estimatedTotal =
     (modifiers.bo ?? 0) +
     declared
@@ -460,7 +477,11 @@ const AttackModifiersForm: FC<{
               />
             ))}
             {specialRows.map((row) => (
-              <PreviewRow key={row.key} label={t(`modifier-label-${row.key}`)} value={row.value} />
+              <PreviewRow
+                key={row.key}
+                label={t(`modifier-label-${row.key}`, { defaultValue: t(row.key) })}
+                value={row.value}
+              />
             ))}
           </Stack>
           {kind === 'melee' && fromBehind && target?.defense?.shield && (
