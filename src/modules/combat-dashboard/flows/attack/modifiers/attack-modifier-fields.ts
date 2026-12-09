@@ -1,14 +1,14 @@
 import { EXTRA_JOINTS_ATTACK_BONUS } from '@labcabrera-rmu/rmu-react-shared-lib';
+import { TFunction } from 'i18next';
 import { ActionAttackModifiers } from '../../../../api/action.dto';
 
 export type AttackKind = 'melee' | 'ranged';
-export type ModifierFieldGroup = 'offense' | 'defense' | 'situation';
+type ModifierFieldGroup = 'offense' | 'defense' | 'situation';
 /**
- * Where the form shows a field: `roll` adds to or subtracts from the attack roll; `defender` changes how the
- * target defends (DB, shield, parry) without a roll bonus; `special` changes other rules (ambush,
- * charge) and has no fixed value.
+ * What a field changes: `roll` adds to or subtracts from the attack roll; `defender` changes how the target defends
+ * (DB, shield, parry) without a roll bonus; `special` changes other rules (ambush, charge) and has no fixed value.
  */
-export type ModifierSection = 'roll' | 'defender' | 'special';
+type ModifierSection = 'roll' | 'defender' | 'special';
 export type ModifierOption = { key: string; value: number | null };
 
 type Base = {
@@ -34,6 +34,8 @@ export type ChoiceField = Base & {
   defaultValue: string;
   /** Prefix of the i18n key of each option (`<prefix><key>`); the key alone when omitted. */
   optionKeyPrefix?: string;
+  /** Prefix of a whole text for each declared option (`<prefix><key>`), instead of "label: option". */
+  declaredKeyPrefix?: string;
 };
 type NumberField = Base & { kind: 'number'; visible?: (modifiers: ActionAttackModifiers) => boolean };
 export type ModifierField = FlagField | ChoiceField | NumberField;
@@ -184,6 +186,7 @@ const ATTACK_MODIFIER_FIELDS: ModifierField[] = [
     kind: 'choice',
     name: 'positionalSource',
     label: 'positional-source',
+    declaredKeyPrefix: 'attack-position-',
     group: 'situation',
     section: 'roll',
     appliesTo: ['melee'],
@@ -199,6 +202,7 @@ const ATTACK_MODIFIER_FIELDS: ModifierField[] = [
     kind: 'choice',
     name: 'positionalTarget',
     label: 'positional-target',
+    declaredKeyPrefix: 'attack-position-',
     group: 'situation',
     section: 'roll',
     appliesTo: ['melee'],
@@ -223,6 +227,8 @@ const ATTACK_MODIFIER_FIELDS: ModifierField[] = [
     kind: 'choice',
     name: 'restrictedQuarters',
     label: 'restricted-quarters',
+    // `close` alone is the text of the button that closes a dialog
+    optionKeyPrefix: 'restricted-quarters-',
     group: 'situation',
     section: 'roll',
     defaultValue: 'none',
@@ -244,6 +250,17 @@ export const fieldsFor = (kind: AttackKind, attackerTraits: string[] = []) =>
       (!field.appliesTo || field.appliesTo.includes(kind)) &&
       (!field.requiresTrait || attackerTraits.includes(field.requiresTrait))
   );
+
+export const optionText = (field: ChoiceField, key: string, t: TFunction): string =>
+  t(`${field.optionKeyPrefix ?? ''}${key}`);
+
+/** A declared field in words: "From the flank", "Cover: Soft half", "Target stunned". */
+export const declaredText = (field: ModifierField, modifiers: ActionAttackModifiers, t: TFunction): string => {
+  if (field.kind !== 'choice') return t(field.label);
+  const key = String(modifiers[field.name]);
+  if (field.declaredKeyPrefix) return t(`${field.declaredKeyPrefix}${key}`);
+  return `${t(field.label)}: ${optionText(field, key, t)}`;
+};
 
 /** Whether a field has a value other than its default (shown in the summary). */
 export const isDeclared = (field: ModifierField, modifiers: ActionAttackModifiers): boolean => {
