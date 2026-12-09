@@ -1,11 +1,13 @@
 import { Dispatch, FC, ReactNode, SetStateAction, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import CloseIcon from '@mui/icons-material/Close';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import { alpha, Box, ButtonBase, Divider, IconButton, Stack, Typography } from '@mui/material';
 import { formatBonus, NumberPadField, OptionGroup, Panel, signed } from '@labcabrera-rmu/rmu-react-shared-lib';
 import { ActionAttackModifiers, AttackDeclaration } from '../../../../api/action.dto';
 import { ActorRound } from '../../../../api/actor-rounds.dto';
 import { useActorRoundOption } from '../../../../hooks/useActorRoundOption';
+import { unevenArmor } from '../location-armor';
 import { AttackModeFields, MeleeCoverFields } from './SpecialManeuverFields';
 import {
   AttackKind,
@@ -239,17 +241,21 @@ const AttackModifiersForm: FC<{
   const customBonus = fields.find((field) => field.name === 'customBonus');
   const mode = attackMode ?? 'normal';
 
-  type Tile = { key: string; title: string; summary: string; used: boolean; content: ReactNode };
+  const armor = unevenArmor(target?.defense);
+
+  type Tile = { key: string; title: string; summary: string; used: boolean; warning?: string; content: ReactNode };
   const tiles: Tile[] = [
     {
       key: 'calledShot',
       title: t('called-shot'),
       summary: choiceSummary('calledShot', t('no')),
       used: isUsed('calledShot'),
+      warning: armor ? t('called-shot-armor-differs') : undefined,
       content: calledShot && (
         <CalledShotPicker
           value={choiceValue(calledShot)}
           penalty={modifiers.calledShotPenalty}
+          armor={armor}
           onChange={(zone) => change(calledShot, zone)}
           onPenalty={(value) => patch({ calledShotPenalty: value })}
         />
@@ -371,13 +377,18 @@ const AttackModifiersForm: FC<{
                 sx={(theme) => ({
                   flexDirection: 'column',
                   alignItems: 'flex-start',
+                  justifyContent: 'flex-start',
                   textAlign: 'left',
                   px: 1.5,
                   py: 1,
                   minHeight: 56,
                   borderRadius: `${theme.radius.sm}px`,
                   border: 1,
-                  borderColor: tile.used || tile.key === open ? 'primary.main' : 'divider',
+                  borderColor: tile.warning
+                    ? 'warning.main'
+                    : tile.used || tile.key === open
+                      ? 'primary.main'
+                      : 'divider',
                   bgcolor: tile.key === open ? alpha(theme.palette.primary.main, 0.1) : 'transparent',
                   '&:hover': { borderColor: 'primary.main' },
                   '&:focus-visible': { outline: `2px solid ${theme.palette.primary.main}`, outlineOffset: 2 },
@@ -389,6 +400,16 @@ const AttackModifiersForm: FC<{
                 <Typography variant="caption" color={tile.used ? 'primary' : 'text.secondary'}>
                   {tile.summary}
                 </Typography>
+                {tile.warning && (
+                  <Typography
+                    variant="caption"
+                    color="warning.main"
+                    sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontWeight: 600 }}
+                  >
+                    <WarningAmberIcon sx={{ fontSize: 16 }} />
+                    {tile.warning}
+                  </Typography>
+                )}
               </ButtonBase>
             ))}
           </Box>
