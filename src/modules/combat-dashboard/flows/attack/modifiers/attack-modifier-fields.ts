@@ -1,6 +1,13 @@
 import { EXTRA_JOINTS_ATTACK_BONUS } from '@labcabrera-rmu/rmu-react-shared-lib';
 import { TFunction } from 'i18next';
 import { ActionAttackModifiers } from '../../../../api/action.dto';
+import { ActorRound } from '../../../../api/actor-rounds.dto';
+import {
+  racialTrait,
+  THE_SLAIN,
+  VIOLENT_PREJUDICE,
+  VIOLENT_PREJUDICE_BONUS,
+} from '../../../../services/combat-talents-service';
 
 export type AttackKind = 'melee' | 'ranged';
 type ModifierFieldGroup = 'offense' | 'defense' | 'situation';
@@ -142,6 +149,24 @@ const ATTACK_MODIFIER_FIELDS: ModifierField[] = [
     requiresTrait: 'extra-joints',
     bonus: () => EXTRA_JOINTS_ATTACK_BONUS,
   },
+  // Workspace spec 119: only shown when one of the two combatants is an NPC (its race is not stored)
+  {
+    kind: 'flag',
+    name: 'violentPrejudice',
+    label: 'violent-prejudice-attack',
+    group: 'offense',
+    section: 'roll',
+    appliesTo: ['melee'],
+    bonus: () => VIOLENT_PREJUDICE_BONUS,
+  },
+  {
+    kind: 'flag',
+    name: 'theSlain',
+    label: 'the-slain-attack',
+    group: 'offense',
+    section: 'special',
+    bonus: () => null,
+  },
   { kind: 'number', name: 'customBonus', label: 'custom-bonus', group: 'offense', section: 'roll' },
   // Target
   { kind: 'flag', name: 'stunnedFoe', label: 'target-stunned', group: 'defense', section: 'roll', bonus: () => 20 },
@@ -250,6 +275,24 @@ export const fieldsFor = (kind: AttackKind, attackerTraits: string[] = []) =>
       (!field.appliesTo || field.appliesTo.includes(kind)) &&
       (!field.requiresTrait || attackerTraits.includes(field.requiresTrait))
   );
+
+/**
+ * The racial talents the game master has to tell (workspace spec 119): the ones of a combatant against an NPC. With the
+ * Violent Prejudice of the target the attack has no bonus: the target does not parry it.
+ */
+export const withRacialTraits = (
+  fields: ModifierField[],
+  attacker: ActorRound,
+  target: ActorRound | undefined
+): ModifierField[] =>
+  fields.flatMap((field): ModifierField[] => {
+    if (field.name === 'theSlain') return racialTrait(target, THE_SLAIN, attacker) === 'ask' ? [field] : [];
+    if (field.name !== 'violentPrejudice' || field.kind !== 'flag') return [field];
+    if (racialTrait(attacker, VIOLENT_PREJUDICE, target) === 'ask') return [field];
+    return racialTrait(target, VIOLENT_PREJUDICE, attacker) === 'ask'
+      ? [{ ...field, label: 'violent-prejudice-target', section: 'special', bonus: () => null }]
+      : [];
+  });
 
 export const optionText = (field: ChoiceField, key: string, t: TFunction): string =>
   t(`${field.optionKeyPrefix ?? ''}${key}`);

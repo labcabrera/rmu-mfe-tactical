@@ -188,6 +188,7 @@ const ResolveAttackFormCriticals: FC<{
               {criticals.length > 1 && (
                 <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
                   {t('critical-code', { code: criticalCode(critical.criticalType, critical.criticalSeverity) })}
+                  {critical.traitId && ` · ${t(critical.traitId)}`}
                 </Typography>
               )}
               <Typography variant="body2" color="text.secondary">

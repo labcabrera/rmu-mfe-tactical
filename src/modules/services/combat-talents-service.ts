@@ -28,6 +28,30 @@ export const quickCasterLists = (actorRound: ActorRound): { listCode: string; ti
     .filter((trait) => trait.traitId === QUICK_CASTER && !!trait.specialization)
     .map((trait) => ({ listCode: trait.specialization!, tier: trait.tier || 1 }));
 
+/** Character Companion talents and flaws of workspace spec 119. */
+export const VIOLENT_PREJUDICE = 'violent-prejudice';
+export const VIOLENT_PREJUDICE_BONUS = 10;
+export const THE_SLAIN = 'the-slain';
+export const POWER_BURN = 'power-burn';
+export const GEAR_BREAKER = 'gear-breaker';
+export const GEAR_BREAKER_PENALTY = -20;
+
+/**
+ * Whether the racial trait of the holder counts against the foe, as rmu-api-tactical decides it: characters are
+ * compared by their race, and the game master says it for an NPC (`ask`).
+ */
+export const racialTrait = (
+  holder: ActorRound | undefined,
+  traitId: string,
+  foe: ActorRound | undefined
+): 'applies' | 'ask' | null => {
+  const races = (holder?.traits ?? []).filter((trait) => trait.traitId === traitId && !!trait.specialization);
+  if (races.length === 0 || !foe) return null;
+  if (foe.actorType === 'npc') return 'ask';
+  const race = foe.raceName?.trim().toLowerCase();
+  return !!race && races.some((trait) => trait.specialization?.trim().toLowerCase() === race) ? 'applies' : null;
+};
+
 /** Skill each combat talent maneuver rolls, as rmu-api-tactical checks it (`err-maneuver-purpose-skill`). */
 export const COMBAT_TALENT_PURPOSE_SKILLS: Record<CombatTalentPurpose, { skillId: string; specialization?: string }> = {
   'battle-cry': { skillId: 'influence', specialization: 'intimidation' },

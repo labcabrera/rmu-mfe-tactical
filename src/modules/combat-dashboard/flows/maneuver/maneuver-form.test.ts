@@ -270,6 +270,19 @@ describe('initialForm', () => {
   it('uses the purpose it was declared for when the action has none', () => {
     expect(initialForm(null, null, null, 'adrenal').purpose).toBe('adrenal');
   });
+
+  it('ticks the talents that start ticked until the maneuver is rolled (workspace spec 119)', () => {
+    const option = { value: 10, tier: 1, condition: 'high-stress', mode: 'ticked', rule: '' } as const;
+    const talents = listing({
+      situationalTraits: [
+        { ...option, traitId: 'composure', defaultTicked: true },
+        { ...option, traitId: 'golden-throat' },
+      ],
+    });
+    expect(initialForm(null, talents, null).situationalTraits).toEqual(['composure']);
+    const rolled = { roll: { roll: 50 } } as unknown as Parameters<typeof initialForm>[0];
+    expect(initialForm(rolled, talents, null).situationalTraits).toEqual([]);
+  });
 });
 
 describe('toResolveRequest', () => {
